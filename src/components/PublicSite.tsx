@@ -129,7 +129,7 @@ export const PublicSite: React.FC<{
         if (rect.top <= bottomY && rect.bottom > bottomY) nextTopBtn = surf;
       }
 
-      if (nextHeader) {
+      if (nextHeader && nextHeader !== 'ink') {
         setHeaderSurface((prev) => (prev === nextHeader ? prev : nextHeader));
       }
       if (nextTopBtn) {

@@ -43,6 +43,11 @@ export default defineConfig(() => {
                 test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
                 priority: 20,
               },
+              {
+                name: 'shared-ui',
+                test: /src[\\/](components[\\/]PixelArt|shared[\\/])/,
+                priority: 15,
+              },
             ],
           },
         },
