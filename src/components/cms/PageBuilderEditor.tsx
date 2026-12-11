@@ -27,8 +27,8 @@ const BLOCK_CATALOG: Array<{ type: PageBlockType; label: string; desc: string }>
 const SURFACES: Array<{ value: SurfaceTheme; label: string }> = [
   { value: 'cream', label: 'Cream (#EFECE4)' },
   { value: 'paper', label: 'Paper (#FFFFFF)' },
-  { value: 'ink', label: 'Ink (#1D1B1A)' },
   { value: 'red', label: 'Red (#D4322B)' },
+  { value: 'mustard', label: 'Mustard (#E89D3C)' },
 ];
 
 function createEmptyBlock(type: PageBlockType): PageBlock {
@@ -173,11 +173,48 @@ export const PageBuilderEditor: React.FC<{
   };
 
   const startEditPage = (pg: CustomPage) => {
-    setEditingPage(JSON.parse(JSON.stringify(pg)) as CustomPage);
+    const normalizedBlocks = pg.blocks.map((b) => ({
+      ...b,
+      surface: b.surface === 'ink' ? ('cream' as SurfaceTheme) : b.surface,
+    }));
+    setEditingPage({ ...(JSON.parse(JSON.stringify(pg)) as CustomPage), blocks: normalizedBlocks });
     setSelectedBlockId(pg.blocks[0]?.id ?? null);
     setIsNew(false);
     setPreviewMode(false);
     setErrorMsg(null);
+  };
+
+  const handleDuplicatePage = async (pg: CustomPage) => {
+    setErrorMsg(null);
+    const suffix = Date.now().toString(36).slice(-4);
+    const cloned = {
+      ...pg,
+      id: '',
+      title: `${pg.title} (Copia)`,
+      slug: `${pg.slug}-copia-${suffix}`,
+      status: 'draft' as PageStatus,
+      showInNav: false,
+      blocks: pg.blocks.map((b, i) => ({
+        ...b,
+        id: `blk-${Date.now().toString(36)}-${i}`,
+      })),
+    };
+    try {
+      const res = await fetch('/api/admin/pages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(cloned),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'No se pudo duplicar la página.');
+      onToast('(Página duplicada como borrador)');
+      await onPagesUpdated();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error al duplicar.');
+    }
   };
 
   const handleDeletePage = async (pg: CustomPage) => {
@@ -235,6 +272,20 @@ export const PageBuilderEditor: React.FC<{
       blocks: [...editingPage.blocks, block],
     });
     setSelectedBlockId(block.id);
+  };
+
+  const duplicateBlock = (index: number) => {
+    if (!editingPage) return;
+    const source = editingPage.blocks[index];
+    if (!source) return;
+    const copyBlock: PageBlock = {
+      ...(JSON.parse(JSON.stringify(source)) as PageBlock),
+      id: `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+    };
+    const next = [...editingPage.blocks];
+    next.splice(index + 1, 0, copyBlock);
+    setEditingPage({ ...editingPage, blocks: next });
+    setSelectedBlockId(copyBlock.id);
   };
 
   const moveBlock = (index: number, delta: -1 | 1) => {
@@ -340,6 +391,14 @@ export const PageBuilderEditor: React.FC<{
                           onClick={() => startEditPage(pg)}
                         >
                           Editar Bloques
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          style={{ padding: '6px 10px', fontSize: 'var(--t-micro)' }}
+                          onClick={() => handleDuplicatePage(pg)}
+                        >
+                          Duplicar
                         </button>
                         <button
                           type="button"
@@ -586,7 +645,7 @@ export const PageBuilderEditor: React.FC<{
                             <span className="t-micro">{blk.surface}</span>
                           </div>
 
-                          <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
                             <button
                               type="button"
                               className="chip-toggle"
@@ -604,6 +663,14 @@ export const PageBuilderEditor: React.FC<{
                               onClick={() => moveBlock(idx, 1)}
                             >
                               Bajar
+                            </button>
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              style={{ padding: '2px 8px', fontSize: '11px' }}
+                              onClick={() => duplicateBlock(idx)}
+                            >
+                              Duplicar
                             </button>
                             <button
                               type="button"
@@ -762,6 +829,37 @@ export const PageBuilderEditor: React.FC<{
                               }
                             />
                           </div>
+                        </div>
+                      )}
+
+                      {selectedBlock.type === 'hero' && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedBlock.data.showStars)}
+                              onChange={(e) =>
+                                updateSelectedBlock((b) => ({
+                                  ...b,
+                                  data: { ...b.data, showStars: e.target.checked },
+                                }))
+                              }
+                            />
+                            <span className="t-small">Mostrar estrella pixel</span>
+                          </label>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(selectedBlock.data.showEmblem)}
+                              onChange={(e) =>
+                                updateSelectedBlock((b) => ({
+                                  ...b,
+                                  data: { ...b.data, showEmblem: e.target.checked },
+                                }))
+                              }
+                            />
+                            <span className="t-small">Mostrar emblema oficial Dos Rodríguez</span>
+                          </label>
                         </div>
                       )}
 
@@ -963,6 +1061,42 @@ export const PageBuilderEditor: React.FC<{
                                   }))
                                 }
                               />
+                              <div className="form-grid">
+                                <input
+                                  type="text"
+                                  className="swiss-input"
+                                  placeholder="Botón CTA (opcional)"
+                                  value={card.ctaLabel || ''}
+                                  onChange={(e) =>
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      data: {
+                                        ...b.data,
+                                        items: (b.data.items ?? []).map((it) =>
+                                          it.id === card.id ? { ...it, ctaLabel: e.target.value } : it
+                                        ),
+                                      },
+                                    }))
+                                  }
+                                />
+                                <input
+                                  type="text"
+                                  className="swiss-input"
+                                  placeholder="Enlace CTA (#bloque-contacto o https://)"
+                                  value={card.ctaUrl || ''}
+                                  onChange={(e) =>
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      data: {
+                                        ...b.data,
+                                        items: (b.data.items ?? []).map((it) =>
+                                          it.id === card.id ? { ...it, ctaUrl: e.target.value } : it
+                                        ),
+                                      },
+                                    }))
+                                  }
+                                />
+                              </div>
                             </div>
                           ))}
                         </div>

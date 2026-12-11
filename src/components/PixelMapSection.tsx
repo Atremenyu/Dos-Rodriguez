@@ -106,8 +106,11 @@ export const PixelMapSection: React.FC<{
   siteContent: SiteContent;
   onCopy: (text: string, toastMsg: string) => void;
 }> = ({ siteContent, onCopy }) => {
-  const [activeKey, setActiveKey] = useState<string>('dosrdz');
-  const poi = MAP_POIS.find((p) => p.key === activeKey) ?? MAP_POIS[0];
+  const pois = siteContent.mapPois && siteContent.mapPois.length > 0 ? siteContent.mapPois : MAP_POIS;
+  const [activeKey, setActiveKey] = useState<string>(pois[0]?.key || 'dosrdz');
+  const poi = pois.find((p) => p.key === activeKey) ?? pois[0];
+  const sectionLabel =
+    siteContent.sectionsConfig?.find((s) => s.key === 'ubicacion')?.label || '(03 / Ubicación)';
 
   const coordLines = siteContent.locationCoordinates.split('\n');
   const waLocUrl = `https://wa.me/${siteContent.whatsappRaw}?text=${encodeURIComponent(
@@ -121,7 +124,7 @@ export const PixelMapSection: React.FC<{
           <div className="col-aside">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <PixelStarSvg color="#E89D3C" size={14} />
-              <p className="t-micro">(03 / Ubicación)</p>
+              <p className="t-micro">{sectionLabel}</p>
             </div>
             <p className="t-small tnum" style={{ marginTop: '10px', fontWeight: 700 }}>
               {coordLines.map((line, i) => (
@@ -330,7 +333,7 @@ export const PixelMapSection: React.FC<{
                   DOS RODRÍGUEZ
                 </text>
 
-                {MAP_POIS.filter((p) => p.key !== 'vecinos').map((p) => (
+                {pois.filter((p) => p.key !== 'vecinos').map((p) => (
                   <circle
                     key={p.key}
                     cx={p.x}
@@ -383,7 +386,7 @@ export const PixelMapSection: React.FC<{
               aria-label="Seleccionar punto en el mapa"
               style={{ maxHeight: '290px', overflowY: 'auto', paddingRight: '2px' }}
             >
-              {MAP_POIS.map((item) => (
+              {pois.map((item) => (
                 <button
                   key={item.key}
                   type="button"

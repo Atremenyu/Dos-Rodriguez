@@ -1,4 +1,4 @@
-export type SurfaceTheme = 'cream' | 'paper' | 'ink' | 'red';
+export type SurfaceTheme = 'cream' | 'paper' | 'red' | 'mustard' | 'ink';
 
 export type UserRole = 'admin' | 'editor' | 'events_manager' | 'inbox_viewer';
 export type UserStatus = 'active' | 'disabled';
@@ -11,6 +11,29 @@ export interface CmsUser {
   status: UserStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export type HomeSectionKey = 'hero' | 'menu' | 'patio' | 'ubicacion' | 'contacto';
+
+export interface HomeSectionConfig {
+  key: HomeSectionKey;
+  label: string;
+  navLabel: string;
+  visible: boolean;
+  order: number;
+}
+
+export interface MapPoiConfig {
+  key: string;
+  label: string;
+  badge: string;
+  tag: string;
+  title: string;
+  desc: string;
+  meta: string;
+  x: number;
+  y: number;
+  color: string;
 }
 
 export interface SiteContent {
@@ -31,6 +54,8 @@ export interface SiteContent {
   menuSectionTitle: string;
   menuSectionLead: string;
   menuAsideNote: string;
+  extrasBoxTitle: string;
+  drinksSectionLabel: string;
   promoBannerHours: string;
   promoBannerHoursSub: string;
   promoBannerText: string;
@@ -46,9 +71,12 @@ export interface SiteContent {
   contactOperationText: string;
   contactSectionTitle: string;
   contactSectionLead: string;
+  contactReasons: string[];
   footerCopyright: string;
   footerRestaurantNote: string;
   footerPatioNote: string;
+  sectionsConfig: HomeSectionConfig[];
+  mapPois: MapPoiConfig[];
 }
 
 export type MenuCategory = 'burgers' | 'fries' | 'extras' | 'drinks';
@@ -64,6 +92,7 @@ export interface MenuItem {
   pricePapas: number | null;
   sprite: MenuSprite;
   featuredRed: boolean;
+  featuredBadge: string;
   active: boolean;
   sortOrder: number;
 }
@@ -81,8 +110,14 @@ export interface PatioEvent {
   catLabel: string;
   catColor: string;
   title: string;
+  organizer: string;
+  stage: string;
   description: string;
+  isFree: boolean;
+  presalePrice: number | null;
+  doorPrice: number | null;
   cover: string;
+  ticketUrl: string;
   capacity: number;
   booked: number;
   published: boolean;
@@ -105,6 +140,8 @@ export interface PageBlockItem {
   subtitle?: string;
   price?: string;
   description?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
 }
 
 export interface PageBlockData {
@@ -119,6 +156,7 @@ export interface PageBlockData {
   disciplineFilter?: 'all' | EventDiscipline;
   items?: PageBlockItem[];
   showStars?: boolean;
+  showEmblem?: boolean;
 }
 
 export interface PageBlock {

@@ -51,6 +51,30 @@ const MSG_STATUS_LABELS: Record<MessageStatus, string> = {
   archived: 'Archivado',
 };
 
+function minsToTimeInput(mins: number): string {
+  const clamped = Math.max(0, Math.min(1439, Math.round(mins)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function timeInputToMins(val: string, isEnd = false): number {
+  const [hh, mm] = val.split(':').map((n) => Number(n));
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return isEnd ? 1440 : 1200;
+  if (isEnd && hh === 0 && mm === 0) return 1440;
+  return Math.max(0, Math.min(1440, hh * 60 + mm));
+}
+
+function formatTimeRangeLabel(startMin: number, endMin: number): string {
+  const fmt = (m: number) => {
+    if (m >= 1440) return '00.00';
+    const hh = String(Math.floor(m / 60)).padStart(2, '0');
+    const mm = String(m % 60).padStart(2, '0');
+    return `${hh}.${mm}`;
+  };
+  return `${fmt(startMin)}–${fmt(endMin)}`;
+}
+
 export const CmsDashboard: React.FC<{
   onBackToSite: () => void;
   onSiteDataChanged: () => Promise<void>;
@@ -87,6 +111,8 @@ export const CmsDashboard: React.FC<{
   const [editingEvent, setEditingEvent] = useState<PatioEvent | null>(null);
 
   const [msgFilter, setMsgFilter] = useState<'all' | MessageStatus>('all');
+  const [msgSearch, setMsgSearch] = useState('');
+  const [msgReasonFilter, setMsgReasonFilter] = useState('all');
   const [selectedMsg, setSelectedMsg] = useState<ContactMessage | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
 
@@ -96,6 +122,11 @@ export const CmsDashboard: React.FC<{
   const [newUserRole, setNewUserRole] = useState<UserRole>('editor');
   const [editingUser, setEditingUser] = useState<CmsUser | null>(null);
   const [editUserPassword, setEditUserPassword] = useState('');
+
+  // Own password update state
+  const [ownCurrPass, setOwnCurrPass] = useState('');
+  const [ownNewPass, setOwnNewPass] = useState('');
+  const [ownPassSaving, setOwnPassSaving] = useState(false);
 
   const showToast = (msg: string) => setToastMsg(msg);
   useEffect(() => {
@@ -437,6 +468,87 @@ export const CmsDashboard: React.FC<{
     }
   };
 
+  const handleToggleMenuActive = async (item: MenuItem) => {
+    if (!token || !currentUser) return;
+    const res = await fetch(`/api/admin/menu-items/${encodeURIComponent(item.id)}`, {
+      method: 'PUT',
+      headers: authHeaders(token),
+      body: JSON.stringify({ ...item, active: !item.active }),
+    });
+    if (res.ok) {
+      showToast(item.active ? '(Platillo ocultado del sitio)' : '(Platillo activado en el sitio)');
+      await loadAllPermittedData(token, currentUser.role);
+      await onSiteDataChanged();
+    }
+  };
+
+  const handleDuplicateMenuItem = (item: MenuItem) => {
+    setEditingMenuItem({
+      ...item,
+      id: `item-${Date.now().toString(36)}`,
+      name: `${item.name} (Copia)`,
+      sortOrder: menuList.length + 1,
+    });
+  };
+
+  const handleToggleEventPublished = async (ev: PatioEvent) => {
+    if (!token || !currentUser) return;
+    const res = await fetch(`/api/admin/events/${encodeURIComponent(ev.id)}`, {
+      method: 'PUT',
+      headers: authHeaders(token),
+      body: JSON.stringify({ ...ev, published: !ev.published }),
+    });
+    if (res.ok) {
+      showToast(ev.published ? '(Evento pasado a borrador)' : '(Evento publicado en cartelera)');
+      await loadAllPermittedData(token, currentUser.role);
+      await onSiteDataChanged();
+    }
+  };
+
+  const handleDuplicateEvent = (ev: PatioEvent) => {
+    setEditingEvent({
+      ...ev,
+      id: `ev-${Date.now().toString(36)}`,
+      title: `${ev.title} (Copia)`,
+      published: false,
+      sortOrder: eventsList.length + 1,
+    });
+  };
+
+  const handleChangeOwnPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setOwnPassSaving(true);
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'PATCH',
+        headers: authHeaders(token),
+        body: JSON.stringify({ currentPassword: ownCurrPass, newPassword: ownNewPass }),
+      });
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        showToast(d.error || '(No se pudo actualizar tu contraseña)');
+      } else {
+        setOwnCurrPass('');
+        setOwnNewPass('');
+        showToast('(Contraseña personal actualizada)');
+      }
+    } finally {
+      setOwnPassSaving(false);
+    }
+  };
+
+  const moveHomeSection = (index: number, delta: -1 | 1) => {
+    if (!siteDraft) return;
+    const sorted = [...siteDraft.sectionsConfig].sort((a, b) => a.order - b.order);
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= sorted.length) return;
+    const [moved] = sorted.splice(index, 1);
+    sorted.splice(nextIdx, 0, moved);
+    const reindexed = sorted.map((s, idx) => ({ ...s, order: idx + 1 }));
+    setSiteDraft({ ...siteDraft, sectionsConfig: reindexed });
+  };
+
   /* --------------------------------------------------------------------------
      PANTALLA DE LOGIN / SETUP INICIAL
      -------------------------------------------------------------------------- */
@@ -471,16 +583,16 @@ export const CmsDashboard: React.FC<{
         }}
       >
         <div
-          data-surface="ink"
+          data-surface="paper"
           style={{
-            borderBottom: '2px solid var(--cream)',
+            borderBottom: '2px solid var(--ink)',
             padding: '14px var(--margin)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
-          <BitmapTextSvg lines="DOS RODRÍGUEZ · CMS" cellH={2.4} fill="#EFECE4" />
+          <BitmapTextSvg lines="DOS RODRÍGUEZ · CMS" cellH={2.4} fill="#1D1B1A" />
           <button type="button" className="btn-outline" onClick={onBackToSite}>
             <span>Volver al Sitio Público</span>
           </button>
@@ -616,9 +728,43 @@ export const CmsDashboard: React.FC<{
     return matchesCat && matchesQuery;
   });
 
-  const filteredMessages = messagesList.filter((m) =>
-    msgFilter === 'all' ? true : m.status === msgFilter
-  );
+  const msgReasonsAvailable = Array.from(new Set(messagesList.map((m) => m.reason))).filter(Boolean);
+  const filteredMessages = messagesList.filter((m) => {
+    const matchesStatus = msgFilter === 'all' || m.status === msgFilter;
+    const matchesReason = msgReasonFilter === 'all' || m.reason === msgReasonFilter;
+    const q = msgSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      m.name.toLowerCase().includes(q) ||
+      m.contact.toLowerCase().includes(q) ||
+      m.reason.toLowerCase().includes(q) ||
+      m.message.toLowerCase().includes(q);
+    return matchesStatus && matchesReason && matchesQuery;
+  });
+
+  const exportMessagesCsv = () => {
+    const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const header = ['Fecha', 'Nombre', 'Contacto', 'Motivo', 'Fecha Tentativa', 'Estado', 'Notas', 'Mensaje'];
+    const rows = filteredMessages.map((m) => [
+      new Date(m.createdAt).toLocaleString('es-MX'),
+      m.name,
+      m.contact,
+      m.reason,
+      m.tentativeDate,
+      MSG_STATUS_LABELS[m.status],
+      m.internalNotes,
+      m.message,
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dos-rodriguez-mensajes-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('(Mensajes exportados en CSV)');
+  };
 
   return (
     <div className="cms-shell">
@@ -628,15 +774,15 @@ export const CmsDashboard: React.FC<{
         </div>
       )}
 
-      {/* Sidebar fija */}
+      {/* Sidebar fija (Identidad clara Papel/Crema/Rojo) */}
       <aside className="cms-sidebar">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ borderBottom: '1px solid rgba(239,236,228,0.25)', paddingBottom: '14px' }}>
-            <BitmapTextSvg lines="DOS RODRÍGUEZ" cellH={2.2} fill="#EFECE4" />
-            <p className="t-micro" style={{ marginTop: '8px', color: 'var(--mustard)' }}>
+          <div style={{ borderBottom: '2px solid var(--ink)', paddingBottom: '14px' }}>
+            <BitmapTextSvg lines="DOS RODRÍGUEZ" cellH={2.2} fill="#1D1B1A" />
+            <p className="t-micro" style={{ marginTop: '8px', color: 'var(--red)' }}>
               PANEL CMS · {ROLE_LABELS[currentUser.role]}
             </p>
-            <p className="t-small" style={{ marginTop: '2px', opacity: 0.85 }}>
+            <p className="t-small" style={{ marginTop: '2px' }}>
               {currentUser.email}
             </p>
           </div>
@@ -658,6 +804,7 @@ export const CmsDashboard: React.FC<{
                     style={{
                       backgroundColor: 'var(--mustard)',
                       color: 'var(--ink)',
+                      border: '1px solid var(--ink)',
                       padding: '1px 6px',
                       fontSize: '11px',
                       fontWeight: 700,
@@ -679,7 +826,7 @@ export const CmsDashboard: React.FC<{
           <button
             type="button"
             className="cms-nav-btn"
-            style={{ borderColor: 'var(--coral)', color: 'var(--coral)' }}
+            style={{ borderColor: 'var(--red)', color: 'var(--red)', backgroundColor: 'var(--paper)' }}
             onClick={handleLogout}
           >
             <span>Cerrar Sesión</span>
@@ -789,6 +936,37 @@ export const CmsDashboard: React.FC<{
                     </button>
                   </div>
                 )}
+
+                <form
+                  onSubmit={handleChangeOwnPassword}
+                  style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}
+                >
+                  <span className="t-micro">SEGURIDAD DE CUENTA</span>
+                  <h3 className="t-lead" style={{ fontWeight: 700, marginTop: '6px' }}>
+                    Cambiar Mi Contraseña
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
+                    <input
+                      type="password"
+                      className="swiss-input"
+                      placeholder="Contraseña actual"
+                      value={ownCurrPass}
+                      onChange={(e) => setOwnCurrPass(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="password"
+                      className="swiss-input"
+                      placeholder="Nueva contraseña (mín. 8 caracteres)"
+                      value={ownNewPass}
+                      onChange={(e) => setOwnNewPass(e.target.value)}
+                      required
+                    />
+                    <button type="submit" className="btn-outline" disabled={ownPassSaving}>
+                      {ownPassSaving ? 'Actualizando...' : 'Actualizar Contraseña'}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}
@@ -800,12 +978,112 @@ export const CmsDashboard: React.FC<{
                 <div>
                   <h2 className="t-h2">Secciones &amp; Textos Globales</h2>
                   <p className="t-small" style={{ marginTop: '4px' }}>
-                    Edita titulares, frases del lienzo 7×9, horarios, contacto y textos legales del pie de página.
+                    Controla qué secciones aparecen en el inicio, su orden, textos, mapa pixel art, motivos de contacto y pie de página.
                   </p>
                 </div>
                 <button type="submit" className="btn-primary">
                   Guardar Cambios en Vivo
                 </button>
+              </div>
+
+              {/* 00. Orden y Visibilidad de Secciones */}
+              <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
+                <h3 className="t-lead" style={{ fontWeight: 700, marginBottom: '12px' }}>
+                  00. Orden, Etiquetas y Visibilidad de Secciones del Inicio
+                </h3>
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="cms-table tnum">
+                    <thead>
+                      <tr>
+                        <th>Orden</th>
+                        <th>Bloque</th>
+                        <th>Etiqueta Lateral</th>
+                        <th>Texto en Navegación</th>
+                        <th>Visible</th>
+                        <th style={{ textAlign: 'right' }}>Reordenar</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...(siteDraft.sectionsConfig || [])]
+                        .sort((a, b) => a.order - b.order)
+                        .map((sec, idx, arr) => (
+                          <tr key={sec.key}>
+                            <td>#{sec.order}</td>
+                            <td style={{ textTransform: 'uppercase', fontWeight: 700 }}>{sec.key}</td>
+                            <td>
+                              <input
+                                type="text"
+                                className="swiss-input"
+                                value={sec.label}
+                                onChange={(e) =>
+                                  setSiteDraft({
+                                    ...siteDraft,
+                                    sectionsConfig: siteDraft.sectionsConfig.map((s) =>
+                                      s.key === sec.key ? { ...s, label: e.target.value } : s
+                                    ),
+                                  })
+                                }
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                className="swiss-input"
+                                value={sec.navLabel}
+                                onChange={(e) =>
+                                  setSiteDraft({
+                                    ...siteDraft,
+                                    sectionsConfig: siteDraft.sectionsConfig.map((s) =>
+                                      s.key === sec.key ? { ...s, navLabel: e.target.value } : s
+                                    ),
+                                  })
+                                }
+                              />
+                            </td>
+                            <td>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={sec.visible}
+                                  onChange={(e) =>
+                                    setSiteDraft({
+                                      ...siteDraft,
+                                      sectionsConfig: siteDraft.sectionsConfig.map((s) =>
+                                        s.key === sec.key ? { ...s, visible: e.target.checked } : s
+                                      ),
+                                    })
+                                  }
+                                />
+                                <span>{sec.visible ? 'Sí' : 'Oculta'}</span>
+                              </label>
+                            </td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  className="btn-outline"
+                                  style={{ padding: '4px 8px', fontSize: 'var(--t-micro)' }}
+                                  disabled={idx === 0}
+                                  onClick={() => moveHomeSection(idx, -1)}
+                                >
+                                  Subir
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-outline"
+                                  style={{ padding: '4px 8px', fontSize: 'var(--t-micro)' }}
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => moveHomeSection(idx, 1)}
+                                >
+                                  Bajar
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
@@ -912,6 +1190,15 @@ export const CmsDashboard: React.FC<{
                     />
                   </div>
                   <div className="field-group">
+                    <label className="t-micro">Sede / Subtítulo del Lugar</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.venueName}
+                      onChange={(e) => setSiteDraft({ ...siteDraft, venueName: e.target.value })}
+                    />
+                  </div>
+                  <div className="field-group">
                     <label className="t-micro">Teléfono WhatsApp Visible</label>
                     <input
                       type="text"
@@ -954,7 +1241,7 @@ export const CmsDashboard: React.FC<{
 
               <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
                 <h3 className="t-lead" style={{ fontWeight: 700, marginBottom: '14px' }}>
-                  03. Textos de Menú, Banner Mostaza, Patio Escobedo &amp; Ubicación
+                  03. Menú, Banner Mostaza &amp; Patio Escobedo
                 </h3>
                 <div className="form-grid">
                   <div className="field-group">
@@ -969,9 +1256,53 @@ export const CmsDashboard: React.FC<{
                     />
                   </div>
                   <div className="field-group">
-                    <label className="t-micro">Horario Banner Mostaza</label>
+                    <label className="t-micro">Título Caja Roja Extras</label>
                     <input
                       type="text"
+                      className="swiss-input"
+                      value={siteDraft.extrasBoxTitle}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, extrasBoxTitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Etiqueta Sección Bebidas</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.drinksSectionLabel}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, drinksSectionLabel: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Nota Lateral del Menú</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.menuAsideNote}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, menuAsideNote: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group full">
+                    <label className="t-micro">Descripción Sección Menú</label>
+                    <textarea
+                      rows={2}
+                      className="swiss-input"
+                      value={siteDraft.menuSectionLead}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, menuSectionLead: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Horario Banner Mostaza</label>
+                    <textarea
+                      rows={2}
                       className="swiss-input"
                       value={siteDraft.promoBannerHours}
                       onChange={(e) =>
@@ -979,7 +1310,18 @@ export const CmsDashboard: React.FC<{
                       }
                     />
                   </div>
-                  <div className="field-group full">
+                  <div className="field-group">
+                    <label className="t-micro">Subtítulo Horario Banner Mostaza</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.promoBannerHoursSub}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, promoBannerHoursSub: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
                     <label className="t-micro">Texto Banner Promociones Mostaza</label>
                     <input
                       type="text"
@@ -987,6 +1329,17 @@ export const CmsDashboard: React.FC<{
                       value={siteDraft.promoBannerText}
                       onChange={(e) =>
                         setSiteDraft({ ...siteDraft, promoBannerText: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Texto Tarjetita Cliente Frecuente</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.promoFrequentText}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, promoFrequentText: e.target.value })
                       }
                     />
                   </div>
@@ -1002,6 +1355,47 @@ export const CmsDashboard: React.FC<{
                     />
                   </div>
                   <div className="field-group">
+                    <label className="t-micro">Subtítulo Lateral Patio Escobedo</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.patioSidebarSubtitle}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, patioSidebarSubtitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group full">
+                    <label className="t-micro">Descripción Lateral Patio Escobedo</label>
+                    <textarea
+                      rows={2}
+                      className="swiss-input"
+                      value={siteDraft.patioSidebarDesc}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, patioSidebarDesc: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group full">
+                    <label className="t-micro">Introducción Cartelera Patio Escobedo</label>
+                    <textarea
+                      rows={2}
+                      className="swiss-input"
+                      value={siteDraft.patioSectionLead}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, patioSectionLead: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
+                <h3 className="t-lead" style={{ fontWeight: 700, marginBottom: '14px' }}>
+                  04. Ubicación, Contacto &amp; Pie de Página
+                </h3>
+                <div className="form-grid">
+                  <div className="field-group">
                     <label className="t-micro">Título Sección Ubicación</label>
                     <input
                       type="text"
@@ -1012,14 +1406,58 @@ export const CmsDashboard: React.FC<{
                       }
                     />
                   </div>
-                  <div className="field-group full">
+                  <div className="field-group">
+                    <label className="t-micro">Enlace Google Maps</label>
+                    <input
+                      type="url"
+                      className="swiss-input"
+                      value={siteDraft.locationGoogleMapsUrl}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, locationGoogleMapsUrl: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Coordenadas (una línea por renglón)</label>
+                    <textarea
+                      rows={3}
+                      className="swiss-input tnum"
+                      value={siteDraft.locationCoordinates}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, locationCoordinates: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
                     <label className="t-micro">Dirección Completa</label>
                     <textarea
-                      rows={2}
+                      rows={3}
                       className="swiss-input"
                       value={siteDraft.locationFullAddress}
                       onChange={(e) =>
                         setSiteDraft({ ...siteDraft, locationFullAddress: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Título Sección Contacto</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.contactSectionTitle}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, contactSectionTitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Nota Lateral Operación (Contacto)</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.contactOperationText}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, contactOperationText: e.target.value })
                       }
                     />
                   </div>
@@ -1035,6 +1473,44 @@ export const CmsDashboard: React.FC<{
                     />
                   </div>
                   <div className="field-group full">
+                    <label className="t-micro">
+                      Opciones del Selector &ldquo;Motivo del Mensaje&rdquo; (una por línea)
+                    </label>
+                    <textarea
+                      rows={4}
+                      className="swiss-input"
+                      value={(siteDraft.contactReasons || []).join('\n')}
+                      onChange={(e) =>
+                        setSiteDraft({
+                          ...siteDraft,
+                          contactReasons: e.target.value.split('\n'),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Nota Restaurante (Footer)</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.footerRestaurantNote}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, footerRestaurantNote: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="t-micro">Nota Patio Escobedo (Footer)</label>
+                    <input
+                      type="text"
+                      className="swiss-input"
+                      value={siteDraft.footerPatioNote}
+                      onChange={(e) =>
+                        setSiteDraft({ ...siteDraft, footerPatioNote: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="field-group full">
                     <label className="t-micro">Copyright Pie de Página</label>
                     <input
                       type="text"
@@ -1046,6 +1522,157 @@ export const CmsDashboard: React.FC<{
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* 05. Puntos de Interés del Mapa Pixel Art */}
+              <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <h3 className="t-lead" style={{ fontWeight: 700 }}>
+                    05. Puntos de Interés del Mapa Pixel Art ({siteDraft.mapPois?.length || 0})
+                  </h3>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '6px 10px', fontSize: 'var(--t-micro)' }}
+                    onClick={() =>
+                      setSiteDraft({
+                        ...siteDraft,
+                        mapPois: [
+                          ...(siteDraft.mapPois || []),
+                          {
+                            key: `poi-${Date.now().toString(36)}`,
+                            label: '08 / Nuevo Punto de Referencia',
+                            badge: '(Ref)',
+                            tag: '(REFERENCIA CERCANA)',
+                            title: 'Nuevo Punto de Referencia',
+                            desc: 'Descripción del lugar.',
+                            meta: 'CENTRO MONTERREY',
+                            x: 256,
+                            y: 156,
+                            color: '#D4322B',
+                          },
+                        ],
+                      })
+                    }
+                  >
+                    + Agregar Punto
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {(siteDraft.mapPois || []).map((poi, idx) => (
+                    <div
+                      key={poi.key}
+                      style={{
+                        border: '1px solid var(--ink)',
+                        background: 'var(--cream)',
+                        padding: '12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span className="t-micro tnum">
+                          POI #{idx + 1} · ({poi.key})
+                        </span>
+                        {(siteDraft.mapPois?.length || 0) > 1 && (
+                          <button
+                            type="button"
+                            className="chip-toggle"
+                            style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--red)' }}
+                            onClick={() =>
+                              setSiteDraft({
+                                ...siteDraft,
+                                mapPois: siteDraft.mapPois.filter((p) => p.key !== poi.key),
+                              })
+                            }
+                          >
+                            Quitar
+                          </button>
+                        )}
+                      </div>
+                      <div className="form-grid">
+                        <input
+                          type="text"
+                          className="swiss-input"
+                          placeholder="Etiqueta en lista"
+                          value={poi.label}
+                          onChange={(e) =>
+                            setSiteDraft({
+                              ...siteDraft,
+                              mapPois: siteDraft.mapPois.map((p) =>
+                                p.key === poi.key ? { ...p, label: e.target.value } : p
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="swiss-input"
+                          placeholder="Título detalle"
+                          value={poi.title}
+                          onChange={(e) =>
+                            setSiteDraft({
+                              ...siteDraft,
+                              mapPois: siteDraft.mapPois.map((p) =>
+                                p.key === poi.key ? { ...p, title: e.target.value } : p
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="swiss-input"
+                          placeholder="Badge corto (ej. (Local))"
+                          value={poi.badge}
+                          onChange={(e) =>
+                            setSiteDraft({
+                              ...siteDraft,
+                              mapPois: siteDraft.mapPois.map((p) =>
+                                p.key === poi.key ? { ...p, badge: e.target.value } : p
+                              ),
+                            })
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="swiss-input"
+                          placeholder="Dirección / Meta"
+                          value={poi.meta}
+                          onChange={(e) =>
+                            setSiteDraft({
+                              ...siteDraft,
+                              mapPois: siteDraft.mapPois.map((p) =>
+                                p.key === poi.key ? { ...p, meta: e.target.value } : p
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        className="swiss-input"
+                        placeholder="Descripción"
+                        value={poi.desc}
+                        onChange={(e) =>
+                          setSiteDraft({
+                            ...siteDraft,
+                            mapPois: siteDraft.mapPois.map((p) =>
+                              p.key === poi.key ? { ...p, desc: e.target.value } : p
+                            ),
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn-primary">
+                  Guardar Cambios en Vivo
+                </button>
               </div>
             </form>
           )}
@@ -1074,6 +1701,7 @@ export const CmsDashboard: React.FC<{
                       pricePapas: 180,
                       sprite: 'classic',
                       featuredRed: false,
+                      featuredBadge: 'DESTACADA',
                       active: true,
                       sortOrder: menuList.length + 1,
                     })
@@ -1254,7 +1882,22 @@ export const CmsDashboard: React.FC<{
                         }
                       />
                     </div>
-                    <div className="field-group" style={{ justifyContent: 'center', gap: '10px' }}>
+                    <div className="field-group">
+                      <label className="t-micro">Etiqueta Destacada (ej. #1 EN VENTAS)</label>
+                      <input
+                        type="text"
+                        className="swiss-input"
+                        placeholder="DESTACADA"
+                        value={editingMenuItem.featuredBadge}
+                        onChange={(e) =>
+                          setEditingMenuItem({
+                            ...editingMenuItem,
+                            featuredBadge: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="field-group full" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '18px', alignItems: 'center' }}>
                       <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         <input
                           type="checkbox"
@@ -1320,7 +1963,7 @@ export const CmsDashboard: React.FC<{
                                 fontSize: '10px',
                               }}
                             >
-                              DESTACADA
+                              {item.featuredBadge || 'DESTACADA'}
                             </span>
                           )}
                           <div style={{ fontSize: '12px', opacity: 0.75 }}>{item.subtitle}</div>
@@ -1329,14 +1972,18 @@ export const CmsDashboard: React.FC<{
                         <td>${item.priceSimple}</td>
                         <td>{item.pricePapas !== null ? `$${item.pricePapas}` : '—'}</td>
                         <td>
-                          <span
+                          <button
+                            type="button"
                             className="event-cat-badge"
+                            onClick={() => handleToggleMenuActive(item)}
+                            title="Clic para activar u ocultar"
                             style={{
                               backgroundColor: item.active ? 'var(--mint)' : 'var(--cream)',
+                              cursor: 'pointer',
                             }}
                           >
                             {item.active ? 'ACTIVO' : 'OCULTO'}
-                          </span>
+                          </button>
                         </td>
                         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'inline-flex', gap: '6px' }}>
@@ -1347,6 +1994,14 @@ export const CmsDashboard: React.FC<{
                               onClick={() => setEditingMenuItem(item)}
                             >
                               Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: '5px 9px', fontSize: 'var(--t-micro)' }}
+                              onClick={() => handleDuplicateMenuItem(item)}
+                            >
+                              Duplicar
                             </button>
                             <button
                               type="button"
@@ -1378,7 +2033,7 @@ export const CmsDashboard: React.FC<{
                 <div>
                   <h2 className="t-h2">Cartelera de Patio Escobedo</h2>
                   <p className="t-small" style={{ marginTop: '4px' }}>
-                    Administra tocadas, lecturas, arte y mercaditos con aforo y detección de empalmes.
+                    Administra tocadas, lecturas, arte y mercaditos con organizador, costos de preventa y día del evento, escenario y aforo.
                   </p>
                 </div>
                 <button
@@ -1396,8 +2051,14 @@ export const CmsDashboard: React.FC<{
                       catLabel: 'Tocadas & Conciertos',
                       catColor: '#D4322B',
                       title: '',
+                      organizer: 'Patio Escobedo',
+                      stage: 'Patio Central',
                       description: '',
-                      cover: 'Cover: $100 MXN',
+                      isFree: false,
+                      presalePrice: 80,
+                      doorPrice: 120,
+                      cover: '',
+                      ticketUrl: '',
                       capacity: 110,
                       booked: 0,
                       published: true,
@@ -1442,6 +2103,26 @@ export const CmsDashboard: React.FC<{
                       />
                     </div>
                     <div className="field-group">
+                      <label className="t-micro">Nombre del Organizador / Colectivo</label>
+                      <input
+                        type="text"
+                        className="swiss-input"
+                        placeholder="Ej. Montezion Productions / Colectivo Regio"
+                        value={editingEvent.organizer}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, organizer: e.target.value })}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label className="t-micro">Escenario / Zona</label>
+                      <input
+                        type="text"
+                        className="swiss-input"
+                        placeholder="Patio Central"
+                        value={editingEvent.stage}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, stage: e.target.value })}
+                      />
+                    </div>
+                    <div className="field-group">
                       <label className="t-micro">Fecha Corta (ej. VIE 18 DIC) *</label>
                       <input
                         type="text"
@@ -1466,6 +2147,38 @@ export const CmsDashboard: React.FC<{
                       />
                     </div>
                     <div className="field-group">
+                      <label className="t-micro">Hora Inicio &amp; Hora Fin (para agenda y empalmes)</label>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          type="time"
+                          className="swiss-input tnum"
+                          value={minsToTimeInput(editingEvent.startMin)}
+                          onChange={(e) => {
+                            const nextStart = timeInputToMins(e.target.value, false);
+                            setEditingEvent({
+                              ...editingEvent,
+                              startMin: nextStart,
+                              timeLabel: formatTimeRangeLabel(nextStart, editingEvent.endMin),
+                            });
+                          }}
+                        />
+                        <span>a</span>
+                        <input
+                          type="time"
+                          className="swiss-input tnum"
+                          value={minsToTimeInput(editingEvent.endMin >= 1440 ? 0 : editingEvent.endMin)}
+                          onChange={(e) => {
+                            const nextEnd = timeInputToMins(e.target.value, true);
+                            setEditingEvent({
+                              ...editingEvent,
+                              endMin: nextEnd,
+                              timeLabel: formatTimeRangeLabel(editingEvent.startMin, nextEnd),
+                            });
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="field-group">
                       <label className="t-micro">Horario Visible (ej. 20.00–00.00)</label>
                       <input
                         type="text"
@@ -1476,15 +2189,97 @@ export const CmsDashboard: React.FC<{
                         }
                       />
                     </div>
-                    <div className="field-group">
-                      <label className="t-micro">Entrada / Cover</label>
-                      <input
-                        type="text"
-                        className="swiss-input"
-                        value={editingEvent.cover}
-                        onChange={(e) => setEditingEvent({ ...editingEvent, cover: e.target.value })}
-                      />
+
+                    {/* Bloque de Costos: Entrada Libre / Preventa / Día del Evento */}
+                    <div
+                      className="field-group full"
+                      style={{
+                        border: '1px solid var(--ink)',
+                        background: 'var(--cream)',
+                        padding: '14px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                        <span className="t-micro">COSTOS DE ACCESO &amp; BOLETOS</span>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="checkbox"
+                            checked={editingEvent.isFree}
+                            onChange={(e) => {
+                              const free = e.target.checked;
+                              setEditingEvent({
+                                ...editingEvent,
+                                isFree: free,
+                                presalePrice: free ? null : editingEvent.presalePrice,
+                                doorPrice: free ? null : editingEvent.doorPrice,
+                                cover: free ? 'Entrada Libre' : '',
+                              });
+                            }}
+                          />
+                          <span className="t-small" style={{ fontWeight: 700 }}>Entrada Libre (Gratis)</span>
+                        </label>
+                      </div>
+
+                      <div className="form-grid">
+                        <div className="field-group">
+                          <label className="t-micro">Costo Preventa (MXN)</label>
+                          <input
+                            type="number"
+                            className="swiss-input tnum"
+                            placeholder="Ej. 50 (vacío si no hay preventa)"
+                            disabled={editingEvent.isFree}
+                            value={editingEvent.presalePrice ?? ''}
+                            onChange={(e) =>
+                              setEditingEvent({
+                                ...editingEvent,
+                                presalePrice: e.target.value === '' ? null : Number(e.target.value) || 0,
+                                cover: '',
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label className="t-micro">Costo Día del Evento / Taquilla (MXN)</label>
+                          <input
+                            type="number"
+                            className="swiss-input tnum"
+                            placeholder="Ej. 100"
+                            disabled={editingEvent.isFree}
+                            value={editingEvent.doorPrice ?? ''}
+                            onChange={(e) =>
+                              setEditingEvent({
+                                ...editingEvent,
+                                doorPrice: e.target.value === '' ? null : Number(e.target.value) || 0,
+                                cover: '',
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label className="t-micro">Texto Resumen / Nota de Cover (opcional)</label>
+                          <input
+                            type="text"
+                            className="swiss-input"
+                            placeholder="Se genera automático con Preventa / Día del evento"
+                            value={editingEvent.cover}
+                            onChange={(e) => setEditingEvent({ ...editingEvent, cover: e.target.value })}
+                          />
+                        </div>
+                        <div className="field-group">
+                          <label className="t-micro">Enlace de Preventa / Boletos (opcional)</label>
+                          <input
+                            type="url"
+                            className="swiss-input"
+                            placeholder="https://..."
+                            value={editingEvent.ticketUrl}
+                            onChange={(e) =>
+                              setEditingEvent({ ...editingEvent, ticketUrl: e.target.value })
+                            }
+                          />
+                        </div>
+                      </div>
                     </div>
+
                     <div className="field-group">
                       <label className="t-micro">Disciplina</label>
                       <select
@@ -1513,11 +2308,12 @@ export const CmsDashboard: React.FC<{
                       </select>
                     </div>
                     <div className="field-group">
-                      <label className="t-micro">Aforo Reservado / Capacidad Total</label>
+                      <label className="t-micro">Aforo Reservado / Capacidad Total / Orden</label>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <input
                           type="number"
                           className="swiss-input tnum"
+                          title="Reservado"
                           value={editingEvent.booked}
                           onChange={(e) =>
                             setEditingEvent({ ...editingEvent, booked: Number(e.target.value) || 0 })
@@ -1526,11 +2322,25 @@ export const CmsDashboard: React.FC<{
                         <input
                           type="number"
                           className="swiss-input tnum"
+                          title="Capacidad"
                           value={editingEvent.capacity}
                           onChange={(e) =>
                             setEditingEvent({
                               ...editingEvent,
                               capacity: Number(e.target.value) || 100,
+                            })
+                          }
+                        />
+                        <input
+                          type="number"
+                          className="swiss-input tnum"
+                          title="Orden"
+                          style={{ width: '80px' }}
+                          value={editingEvent.sortOrder}
+                          onChange={(e) =>
+                            setEditingEvent({
+                              ...editingEvent,
+                              sortOrder: Number(e.target.value) || 0,
                             })
                           }
                         />
@@ -1575,7 +2385,8 @@ export const CmsDashboard: React.FC<{
                     <tr>
                       <th>Fecha</th>
                       <th>Disciplina</th>
-                      <th>Evento</th>
+                      <th>Evento &amp; Organizador</th>
+                      <th>Costos</th>
                       <th>Aforo</th>
                       <th>Estado</th>
                       <th style={{ textAlign: 'right' }}>Acciones</th>
@@ -1596,18 +2407,37 @@ export const CmsDashboard: React.FC<{
                         </td>
                         <td>
                           <strong>{ev.title}</strong>
-                          <div style={{ fontSize: '12px', opacity: 0.75 }}>{ev.cover}</div>
+                          <div style={{ fontSize: '12px', opacity: 0.8 }}>
+                            {ev.organizer ? `Organiza: ${ev.organizer}` : 'Patio Escobedo'} · {ev.stage || 'Patio Central'}
+                          </div>
+                        </td>
+                        <td>
+                          {ev.isFree ? (
+                            <span>Entrada Libre</span>
+                          ) : (
+                            <div style={{ fontSize: '12px' }}>
+                              {ev.presalePrice !== null && <div>Preventa: ${ev.presalePrice} MXN</div>}
+                              {ev.doorPrice !== null && <div>Día: ${ev.doorPrice} MXN</div>}
+                              {ev.presalePrice === null && ev.doorPrice === null && <div>{ev.cover}</div>}
+                            </div>
+                          )}
                         </td>
                         <td>
                           {ev.booked}/{ev.capacity}
                         </td>
                         <td>
-                          <span
+                          <button
+                            type="button"
                             className="event-cat-badge"
-                            style={{ backgroundColor: ev.published ? 'var(--mint)' : 'var(--cream)' }}
+                            onClick={() => handleToggleEventPublished(ev)}
+                            title="Clic para publicar o pasar a borrador"
+                            style={{
+                              backgroundColor: ev.published ? 'var(--mint)' : 'var(--cream)',
+                              cursor: 'pointer',
+                            }}
                           >
                             {ev.published ? 'PUBLICADO' : 'BORRADOR'}
-                          </span>
+                          </button>
                         </td>
                         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'inline-flex', gap: '6px' }}>
@@ -1618,6 +2448,14 @@ export const CmsDashboard: React.FC<{
                               onClick={() => setEditingEvent(ev)}
                             >
                               Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              style={{ padding: '5px 9px', fontSize: 'var(--t-micro)' }}
+                              onClick={() => handleDuplicateEvent(ev)}
+                            >
+                              Duplicar
                             </button>
                             <button
                               type="button"
@@ -1661,44 +2499,97 @@ export const CmsDashboard: React.FC<{
           {/* 06. BANDEJA DE MENSAJES */}
           {activeTab === 'messages' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div>
-                <h2 className="t-h2">Mensajes de Formularios</h2>
-                <p className="t-small" style={{ marginTop: '4px' }}>
-                  Revisa solicitudes de mesas, catering, cotizaciones y propuestas de tocadas en Patio Escobedo.
-                </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h2 className="t-h2">Mensajes de Formularios</h2>
+                  <p className="t-small" style={{ marginTop: '4px' }}>
+                    Revisa solicitudes de mesas, catering, cotizaciones y propuestas de tocadas en Patio Escobedo.
+                  </p>
+                </div>
+                <button type="button" className="btn-outline" onClick={exportMessagesCsv}>
+                  Exportar CSV ({filteredMessages.length})
+                </button>
               </div>
 
-              <div className="seg-group">
-                {(['all', 'new', 'in_review', 'replied', 'archived'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className="chip-toggle"
-                    aria-pressed={msgFilter === st}
-                    onClick={() => setMsgFilter(st)}
-                  >
-                    {st === 'all' ? 'Todos' : MSG_STATUS_LABELS[st]}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  className="swiss-input"
+                  style={{ maxWidth: '260px' }}
+                  placeholder="Buscar por nombre, contacto o texto..."
+                  value={msgSearch}
+                  onChange={(e) => setMsgSearch(e.target.value)}
+                />
+                <select
+                  className="swiss-input"
+                  style={{ maxWidth: '260px' }}
+                  value={msgReasonFilter}
+                  onChange={(e) => setMsgReasonFilter(e.target.value)}
+                >
+                  <option value="all">Todos los motivos</option>
+                  {msgReasonsAvailable.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <div className="seg-group">
+                  {(['all', 'new', 'in_review', 'replied', 'archived'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className="chip-toggle"
+                      aria-pressed={msgFilter === st}
+                      onClick={() => setMsgFilter(st)}
+                    >
+                      {st === 'all' ? 'Todos' : MSG_STATUS_LABELS[st]}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {selectedMsg && (
                 <div style={{ border: '2px solid var(--red)', background: 'var(--paper)', padding: '20px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <span className="t-micro">{selectedMsg.reason}</span>
                       <h3 className="t-lead" style={{ fontWeight: 700 }}>
                         {selectedMsg.name} — {selectedMsg.contact}
                       </h3>
                     </div>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      style={{ padding: '4px 10px' }}
-                      onClick={() => setSelectedMsg(null)}
-                    >
-                      Cerrar
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {selectedMsg.contact.includes('@') ? (
+                        <a
+                          href={`mailto:${selectedMsg.contact}?subject=${encodeURIComponent(
+                            `Respuesta Dos Rodríguez / Patio Escobedo — ${selectedMsg.reason}`
+                          )}`}
+                          className="btn-outline"
+                          style={{ padding: '4px 10px' }}
+                        >
+                          Responder por Correo
+                        </a>
+                      ) : (
+                        <a
+                          href={`https://wa.me/${selectedMsg.contact.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                            `Hola ${selectedMsg.name}, te escribimos de Dos Rodríguez / Patio Escobedo respecto a: ${selectedMsg.reason}`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-outline"
+                          style={{ padding: '4px 10px' }}
+                        >
+                          Responder por WhatsApp
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        style={{ padding: '4px 10px' }}
+                        onClick={() => setSelectedMsg(null)}
+                      >
+                        Cerrar
+                      </button>
+                    </div>
                   </div>
 
                   <p className="t-micro tnum">
@@ -1850,6 +2741,36 @@ export const CmsDashboard: React.FC<{
                 <p className="t-small" style={{ marginTop: '4px' }}>
                   Crea cuentas para tu equipo y controla exactamente qué módulos del CMS pueden gestionar.
                 </p>
+              </div>
+
+              <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '16px', overflowX: 'auto' }}>
+                <span className="t-micro">MATRIZ DE PERMISOS POR ROL</span>
+                <table className="cms-table" style={{ marginTop: '10px' }}>
+                  <thead>
+                    <tr>
+                      <th>Rol</th>
+                      <th>Secciones &amp; Mapa</th>
+                      <th>Menú &amp; Precios</th>
+                      <th>Eventos Patio</th>
+                      <th>Páginas</th>
+                      <th>Mensajes</th>
+                      <th>Usuarios</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(['admin', 'editor', 'events_manager', 'inbox_viewer'] as UserRole[]).map((role) => (
+                      <tr key={role}>
+                        <td><strong>{ROLE_LABELS[role]}</strong></td>
+                        <td>{ROLE_PERMISSIONS[role].includes('sections') ? 'Sí' : '—'}</td>
+                        <td>{ROLE_PERMISSIONS[role].includes('menu') ? 'Sí' : '—'}</td>
+                        <td>{ROLE_PERMISSIONS[role].includes('events') ? 'Sí' : '—'}</td>
+                        <td>{ROLE_PERMISSIONS[role].includes('pages') ? 'Sí' : '—'}</td>
+                        <td>{ROLE_PERMISSIONS[role].includes('messages') ? 'Sí' : '—'}</td>
+                        <td>{ROLE_PERMISSIONS[role].includes('users') ? 'Sí' : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
               <form

@@ -11,6 +11,9 @@ import type {
   CmsUser,
   CustomPage,
   EventDiscipline,
+  HomeSectionConfig,
+  HomeSectionKey,
+  MapPoiConfig,
   MenuCategory,
   MenuItem,
   MenuSprite,
@@ -45,7 +48,8 @@ const VALID_SPRITES: MenuSprite[] = [
 ];
 const VALID_DISCIPLINES: EventDiscipline[] = ['tocadas', 'lecturas', 'arte', 'mercaditos'];
 const VALID_PAGE_STATUSES: PageStatus[] = ['draft', 'published'];
-const VALID_SURFACES: SurfaceTheme[] = ['cream', 'paper', 'ink', 'red'];
+const VALID_SURFACES: SurfaceTheme[] = ['cream', 'paper', 'red', 'mustard'];
+const VALID_SECTION_KEYS: HomeSectionKey[] = ['hero', 'menu', 'patio', 'ubicacion', 'contacto'];
 const VALID_BLOCK_TYPES: PageBlockType[] = [
   'hero',
   'editorial_grid',
@@ -338,6 +342,35 @@ async function startServer(): Promise<void> {
     res.json({ user: req.cmsUser });
   });
 
+  app.patch('/api/auth/password', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.cmsUser?.id;
+      if (!userId) {
+        res.status(401).json({ error: 'Sesión inválida.' });
+        return;
+      }
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+      const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+      if (!currentPassword || newPassword.length < 8) {
+        res.status(400).json({
+          error: 'Ingresa tu contraseña actual y una nueva contraseña de al menos 8 caracteres.',
+        });
+        return;
+      }
+      const stored = await cmsDb.getUserById(userId);
+      if (!stored || !verifyPassword(currentPassword, stored.passwordHash)) {
+        res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+        return;
+      }
+      await cmsDb.updateUserPassword(userId, hashPassword(newPassword));
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Change own password error:', err);
+      res.status(500).json({ error: 'No se pudo actualizar la contraseña.' });
+    }
+  });
+
   /* --------------------------------------------------------------------------
      PANEL CMS PROTEGIDO (/api/admin/*)
      -------------------------------------------------------------------------- */
@@ -398,6 +431,49 @@ async function startServer(): Promise<void> {
           ? raw.heroCanvasPhrases.map((p) => cleanStr(p, 60)).filter(Boolean).slice(0, 6)
           : DEFAULT_SITE_CONTENT.heroCanvasPhrases;
 
+        const reasonsRaw = Array.isArray(raw.contactReasons)
+          ? raw.contactReasons.map((r) => cleanStr(r, 120)).filter(Boolean).slice(0, 12)
+          : DEFAULT_SITE_CONTENT.contactReasons;
+
+        const sectionsRaw: HomeSectionConfig[] = Array.isArray(raw.sectionsConfig)
+          ? raw.sectionsConfig
+              .filter((s): s is HomeSectionConfig =>
+                Boolean(s && VALID_SECTION_KEYS.includes(s.key as HomeSectionKey))
+              )
+              .map((s, idx) => ({
+                key: s.key,
+                label: cleanStr(s.label, 80) || s.key,
+                navLabel: cleanStr(s.navLabel, 40) || s.key,
+                visible: s.visible !== false,
+                order: Math.max(1, Math.min(20, Math.round(Number(s.order) || idx + 1))),
+              }))
+          : DEFAULT_SITE_CONTENT.sectionsConfig;
+
+        // Asegurar que no falte ninguna sección oficial
+        const mergedSections = DEFAULT_SITE_CONTENT.sectionsConfig.map((defSec) => {
+          const found = sectionsRaw.find((s) => s.key === defSec.key);
+          return found || defSec;
+        });
+
+        const mapPoisRaw: MapPoiConfig[] = Array.isArray(raw.mapPois)
+          ? raw.mapPois
+              .slice(0, 12)
+              .map((p, idx) => ({
+                key: cleanStr(p.key, 40) || `poi-${idx + 1}`,
+                label: cleanStr(p.label, 120) || `Punto ${idx + 1}`,
+                badge: cleanStr(p.badge, 30) || '(Ref)',
+                tag: cleanStr(p.tag, 120) || '(REFERENCIA)',
+                title: cleanStr(p.title, 140) || `Punto ${idx + 1}`,
+                desc: cleanStr(p.desc, 600),
+                meta: cleanStr(p.meta, 160),
+                x: Math.max(10, Math.min(490, Math.round(Number(p.x) || 256))),
+                y: Math.max(10, Math.min(310, Math.round(Number(p.y) || 156))),
+                color: /^#[0-9A-Fa-f]{6}$/.test(String(p.color || ''))
+                  ? String(p.color)
+                  : '#D4322B',
+              }))
+          : DEFAULT_SITE_CONTENT.mapPois;
+
         const nextContent: SiteContent = {
           brandName: cleanStr(raw.brandName, 60) || DEFAULT_SITE_CONTENT.brandName,
           estYear: cleanStr(raw.estYear, 12) || DEFAULT_SITE_CONTENT.estYear,
@@ -418,6 +494,9 @@ async function startServer(): Promise<void> {
           menuSectionTitle: cleanStr(raw.menuSectionTitle, 120) || DEFAULT_SITE_CONTENT.menuSectionTitle,
           menuSectionLead: cleanStr(raw.menuSectionLead, 500) || DEFAULT_SITE_CONTENT.menuSectionLead,
           menuAsideNote: cleanStr(raw.menuAsideNote, 500) || DEFAULT_SITE_CONTENT.menuAsideNote,
+          extrasBoxTitle: cleanStr(raw.extrasBoxTitle, 80) || DEFAULT_SITE_CONTENT.extrasBoxTitle,
+          drinksSectionLabel:
+            cleanStr(raw.drinksSectionLabel, 60) || DEFAULT_SITE_CONTENT.drinksSectionLabel,
           promoBannerHours: cleanStr(raw.promoBannerHours, 80) || DEFAULT_SITE_CONTENT.promoBannerHours,
           promoBannerHoursSub:
             cleanStr(raw.promoBannerHoursSub, 80) || DEFAULT_SITE_CONTENT.promoBannerHoursSub,
@@ -444,10 +523,14 @@ async function startServer(): Promise<void> {
             cleanStr(raw.contactSectionTitle, 120) || DEFAULT_SITE_CONTENT.contactSectionTitle,
           contactSectionLead:
             cleanStr(raw.contactSectionLead, 500) || DEFAULT_SITE_CONTENT.contactSectionLead,
+          contactReasons:
+            reasonsRaw.length > 0 ? reasonsRaw : DEFAULT_SITE_CONTENT.contactReasons,
           footerCopyright: cleanStr(raw.footerCopyright, 160) || DEFAULT_SITE_CONTENT.footerCopyright,
           footerRestaurantNote:
             cleanStr(raw.footerRestaurantNote, 240) || DEFAULT_SITE_CONTENT.footerRestaurantNote,
           footerPatioNote: cleanStr(raw.footerPatioNote, 300) || DEFAULT_SITE_CONTENT.footerPatioNote,
+          sectionsConfig: mergedSections,
+          mapPois: mapPoisRaw.length > 0 ? mapPoisRaw : DEFAULT_SITE_CONTENT.mapPois,
         };
 
         const saved = await cmsDb.saveSiteContent(nextContent);
@@ -504,6 +587,7 @@ async function startServer(): Promise<void> {
           pricePapas: pricePapasRaw,
           sprite,
           featuredRed: Boolean(b.featuredRed),
+          featuredBadge: cleanStr(b.featuredBadge, 30),
           active: b.active !== false,
           sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
         };
@@ -552,6 +636,7 @@ async function startServer(): Promise<void> {
           pricePapas: pricePapasRaw,
           sprite,
           featuredRed: Boolean(b.featuredRed),
+          featuredBadge: cleanStr(b.featuredBadge, 30),
           active: b.active !== false,
           sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
         });
@@ -579,6 +664,61 @@ async function startServer(): Promise<void> {
   );
 
   // 3. Eventos Patio Escobedo
+  function buildEventPayload(id: string, b: Record<string, unknown>): PatioEvent {
+    const title = cleanStr(b.title, 200);
+    const dateCode = cleanStr(b.dateCode, 30).toUpperCase();
+    const isoDate = cleanStr(b.isoDate, 20);
+    const discipline = VALID_DISCIPLINES.includes(b.discipline as EventDiscipline)
+      ? (b.discipline as EventDiscipline)
+      : 'tocadas';
+    const isFree = Boolean(b.isFree);
+    const presalePrice =
+      isFree || b.presalePrice === null || b.presalePrice === '' || b.presalePrice === undefined
+        ? null
+        : Math.max(0, Math.min(100000, Math.round(Number(b.presalePrice) || 0)));
+    const doorPrice =
+      isFree || b.doorPrice === null || b.doorPrice === '' || b.doorPrice === undefined
+        ? null
+        : Math.max(0, Math.min(100000, Math.round(Number(b.doorPrice) || 0)));
+
+    let cover = cleanStr(b.cover, 160);
+    if (!cover) {
+      if (isFree) {
+        cover = 'Entrada Libre';
+      } else {
+        const parts: string[] = [];
+        if (presalePrice !== null) parts.push(`Preventa: $${presalePrice} MXN`);
+        if (doorPrice !== null) parts.push(`Día del evento: $${doorPrice} MXN`);
+        cover = parts.length > 0 ? parts.join(' / ') : 'Entrada Libre';
+      }
+    }
+
+    return {
+      id,
+      dateCode,
+      isoDate,
+      startMin: Math.max(0, Math.min(1440, Math.round(Number(b.startMin) || 1200))),
+      endMin: Math.max(0, Math.min(1440, Math.round(Number(b.endMin) || 1440))),
+      timeLabel: cleanStr(b.timeLabel, 40) || '20.00–00.00',
+      discipline,
+      catLabel: cleanStr(b.catLabel, 60) || 'Tocadas & Conciertos',
+      catColor: /^#[0-9A-Fa-f]{6}$/.test(String(b.catColor || '')) ? String(b.catColor) : '#D4322B',
+      title,
+      organizer: cleanStr(b.organizer, 140),
+      stage: cleanStr(b.stage, 100) || 'Patio Central',
+      description: cleanStr(b.description, 1000),
+      isFree,
+      presalePrice,
+      doorPrice,
+      cover,
+      ticketUrl: sanitizeSafeUrl(b.ticketUrl),
+      capacity: Math.max(1, Math.min(5000, Math.round(Number(b.capacity) || 100))),
+      booked: Math.max(0, Math.min(5000, Math.round(Number(b.booked) || 0))),
+      published: b.published !== false,
+      sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
+    };
+  }
+
   app.get(
     '/api/admin/events',
     requireAuth,
@@ -603,28 +743,8 @@ async function startServer(): Promise<void> {
           res.status(400).json({ error: 'Título, fecha corta y fecha ISO son obligatorios.' });
           return;
         }
-        const discipline = VALID_DISCIPLINES.includes(b.discipline as EventDiscipline)
-          ? (b.discipline as EventDiscipline)
-          : 'tocadas';
-
-        const saved = await cmsDb.upsertEvent({
-          id: cleanStr(b.id, 80) || `ev-${slugify(title)}-${crypto.randomUUID().slice(0, 6)}`,
-          dateCode: dateCode.toUpperCase(),
-          isoDate,
-          startMin: Math.max(0, Math.min(1440, Math.round(Number(b.startMin) || 1200))),
-          endMin: Math.max(0, Math.min(1440, Math.round(Number(b.endMin) || 1440))),
-          timeLabel: cleanStr(b.timeLabel, 40) || '20.00–00.00',
-          discipline,
-          catLabel: cleanStr(b.catLabel, 60) || 'Tocadas & Conciertos',
-          catColor: /^#[0-9A-Fa-f]{6}$/.test(String(b.catColor || '')) ? String(b.catColor) : '#D4322B',
-          title,
-          description: cleanStr(b.description, 1000),
-          cover: cleanStr(b.cover, 120) || 'Entrada Libre',
-          capacity: Math.max(1, Math.min(5000, Math.round(Number(b.capacity) || 100))),
-          booked: Math.max(0, Math.min(5000, Math.round(Number(b.booked) || 0))),
-          published: b.published !== false,
-          sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
-        });
+        const id = cleanStr(b.id, 80) || `ev-${slugify(title)}-${crypto.randomUUID().slice(0, 6)}`;
+        const saved = await cmsDb.upsertEvent(buildEventPayload(id, b));
         res.status(201).json({ event: saved });
       } catch (err) {
         console.error('Create event error:', err);
@@ -648,28 +768,7 @@ async function startServer(): Promise<void> {
           res.status(400).json({ error: 'Faltan campos obligatorios del evento.' });
           return;
         }
-        const discipline = VALID_DISCIPLINES.includes(b.discipline as EventDiscipline)
-          ? (b.discipline as EventDiscipline)
-          : 'tocadas';
-
-        const saved = await cmsDb.upsertEvent({
-          id,
-          dateCode: dateCode.toUpperCase(),
-          isoDate,
-          startMin: Math.max(0, Math.min(1440, Math.round(Number(b.startMin) || 1200))),
-          endMin: Math.max(0, Math.min(1440, Math.round(Number(b.endMin) || 1440))),
-          timeLabel: cleanStr(b.timeLabel, 40) || '20.00–00.00',
-          discipline,
-          catLabel: cleanStr(b.catLabel, 60) || 'Tocadas & Conciertos',
-          catColor: /^#[0-9A-Fa-f]{6}$/.test(String(b.catColor || '')) ? String(b.catColor) : '#D4322B',
-          title,
-          description: cleanStr(b.description, 1000),
-          cover: cleanStr(b.cover, 120) || 'Entrada Libre',
-          capacity: Math.max(1, Math.min(5000, Math.round(Number(b.capacity) || 100))),
-          booked: Math.max(0, Math.min(5000, Math.round(Number(b.booked) || 0))),
-          published: b.published !== false,
-          sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
-        });
+        const saved = await cmsDb.upsertEvent(buildEventPayload(id, b));
         res.json({ event: saved });
       } catch (err) {
         console.error('Update event error:', err);
@@ -713,6 +812,8 @@ async function startServer(): Promise<void> {
               subtitle: cleanStr(it.subtitle, 100),
               price: cleanStr(it.price, 40),
               description: cleanStr(it.description, 500),
+              ctaLabel: cleanStr(it.ctaLabel, 40),
+              ctaUrl: sanitizeSafeUrl(it.ctaUrl),
             };
           })
         : undefined;
@@ -738,6 +839,7 @@ async function startServer(): Promise<void> {
             : 'all',
           items,
           showStars: Boolean(d.showStars),
+          showEmblem: Boolean(d.showEmblem),
         },
       };
     });

@@ -4,6 +4,7 @@ import {
   CapacityGridSvg,
   CheckerboardBandSvg,
   FoodSpriteSvg,
+  OfficialEmblemSvg,
   PixelIconSvg,
   PixelStarSvg,
 } from './PixelArt';
@@ -75,9 +76,9 @@ export const DynamicPageView: React.FC<{
     <main style={{ paddingTop: 'var(--header-h)' }}>
       {/* Barra contextual de regreso */}
       <div
-        data-surface="ink"
+        data-surface="cream"
         style={{
-          borderBottom: '2px solid var(--cream)',
+          borderBottom: '2px solid var(--ink)',
           padding: '10px var(--margin)',
           display: 'flex',
           alignItems: 'center',
@@ -88,7 +89,7 @@ export const DynamicPageView: React.FC<{
         <span className="t-micro tnum">
           {siteContent.brandName} · /p/{page.slug}
         </span>
-        <button type="button" className="btn-outline" onClick={onBackHome} style={{ padding: '6px 12px' }}>
+        <button type="button" className="btn-outline" onClick={onBackHome} style={{ padding: '6px 12px', background: 'var(--paper)' }}>
           <span>Volver al Inicio</span>
         </button>
       </div>
@@ -104,13 +105,14 @@ export const DynamicPageView: React.FC<{
         </section>
       ) : (
         page.blocks.map((block, index) => {
+          const safeSurface = block.surface === 'ink' ? 'cream' : block.surface;
           if (block.type === 'checker_divider') {
             return <CheckerboardBandSvg key={block.id || index} />;
           }
 
           if (block.type === 'hero') {
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div className="swiss-grid">
                     <div className="col-aside">
@@ -118,6 +120,11 @@ export const DynamicPageView: React.FC<{
                         {block.data.showStars && <PixelStarSvg color="#E89D3C" size={14} />}
                         <span className="t-micro">{block.data.kicker || page.title}</span>
                       </div>
+                      {block.data.showEmblem && (
+                        <div style={{ marginTop: '16px', padding: '12px', border: '2px solid var(--ink)', background: 'var(--paper)', display: 'inline-flex' }}>
+                          <OfficialEmblemSvg scale={1.9} estYear={siteContent.estYear} />
+                        </div>
+                      )}
                     </div>
                     <div className="col-main">
                       <h1 className="t-h1">{block.data.title || page.title}</h1>
@@ -146,7 +153,7 @@ export const DynamicPageView: React.FC<{
 
           if (block.type === 'editorial_grid') {
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div className="swiss-grid">
                     <div className="col-aside">
@@ -182,7 +189,7 @@ export const DynamicPageView: React.FC<{
           if (block.type === 'cards_grid') {
             const items = block.data.items ?? [];
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div className="swiss-grid" style={{ marginBottom: '24px' }}>
                     <div className="col-aside">
@@ -206,12 +213,27 @@ export const DynamicPageView: React.FC<{
                             </p>
                           )}
                         </div>
-                        {item.price && (
+                        {(item.price || item.ctaLabel) && (
                           <div className="menu-card-footer">
-                            <span className="t-micro">Referencia</span>
-                            <span className="t-lead tnum" style={{ fontWeight: 700 }}>
-                              {item.price}
-                            </span>
+                            {item.price ? (
+                              <div>
+                                <span className="t-micro">Referencia</span>
+                                <p className="t-lead tnum" style={{ fontWeight: 700 }}>
+                                  {item.price}
+                                </p>
+                              </div>
+                            ) : (
+                              <span />
+                            )}
+                            {item.ctaLabel && (
+                              <a
+                                href={item.ctaUrl || '#bloque-contacto'}
+                                className="btn-outline"
+                                style={{ padding: '6px 12px', fontSize: 'var(--t-micro)' }}
+                              >
+                                <span>{item.ctaLabel}</span>
+                              </a>
+                            )}
                           </div>
                         )}
                       </article>
@@ -228,7 +250,7 @@ export const DynamicPageView: React.FC<{
               cat === 'all' ? m.category === 'burgers' || m.category === 'fries' : m.category === cat
             );
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div className="swiss-grid" style={{ marginBottom: '24px' }}>
                     <div className="col-aside">
@@ -279,7 +301,7 @@ export const DynamicPageView: React.FC<{
               disc === 'all' ? true : ev.discipline === disc
             );
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div className="swiss-grid" style={{ marginBottom: '24px' }}>
                     <div className="col-aside">
@@ -310,8 +332,22 @@ export const DynamicPageView: React.FC<{
                           <p className="t-lead" style={{ fontWeight: 700 }}>
                             {ev.title}
                           </p>
-                          <p className="t-small" style={{ marginTop: '4px' }}>
-                            {ev.cover}
+                          {ev.organizer && (
+                            <p className="t-micro" style={{ marginTop: '4px' }}>
+                              Organiza: {ev.organizer} · {ev.stage || 'Patio Central'}
+                            </p>
+                          )}
+                          <p className="t-small tnum" style={{ marginTop: '4px' }}>
+                            {ev.isFree
+                              ? 'Entrada Libre'
+                              : ev.presalePrice !== null || ev.doorPrice !== null
+                                ? [
+                                    ev.presalePrice !== null ? `Preventa: $${ev.presalePrice} MXN` : null,
+                                    ev.doorPrice !== null ? `Día del evento: $${ev.doorPrice} MXN` : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                : ev.cover}
                           </p>
                         </div>
                         <div className="tnum">
@@ -322,7 +358,19 @@ export const DynamicPageView: React.FC<{
                             <CapacityGridSvg booked={ev.booked} capacity={ev.capacity} fillColor={ev.catColor} />
                           </div>
                         </div>
-                        <div />
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                          {ev.ticketUrl && (
+                            <a
+                              href={ev.ticketUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-outline"
+                              style={{ padding: '6px 10px', fontSize: 'var(--t-micro)' }}
+                            >
+                              Preventa
+                            </a>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -333,7 +381,7 @@ export const DynamicPageView: React.FC<{
 
           if (block.type === 'promo_banner') {
             return (
-              <section key={block.id || index} className="section-block" data-surface={block.surface}>
+              <section key={block.id || index} className="section-block" data-surface={safeSurface}>
                 <div className="swiss-container">
                   <div
                     className="mustard-promo-box"
@@ -368,7 +416,7 @@ export const DynamicPageView: React.FC<{
                 id="bloque-contacto"
                 key={block.id || index}
                 className="section-block"
-                data-surface={block.surface}
+                data-surface={safeSurface}
               >
                 <div className="swiss-container">
                   <div className="swiss-grid">

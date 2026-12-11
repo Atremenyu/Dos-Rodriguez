@@ -79,6 +79,7 @@ class CmsDatabase {
           price_papas INTEGER,
           sprite TEXT NOT NULL,
           featured_red BOOLEAN NOT NULL DEFAULT FALSE,
+          featured_badge TEXT NOT NULL DEFAULT '',
           active BOOLEAN NOT NULL DEFAULT TRUE,
           sort_order INTEGER NOT NULL DEFAULT 0
         );
@@ -94,8 +95,14 @@ class CmsDatabase {
           cat_label TEXT NOT NULL,
           cat_color TEXT NOT NULL,
           title TEXT NOT NULL,
+          organizer TEXT NOT NULL DEFAULT '',
+          stage TEXT NOT NULL DEFAULT 'Patio Central',
           description TEXT NOT NULL,
+          is_free BOOLEAN NOT NULL DEFAULT FALSE,
+          presale_price INTEGER,
+          door_price INTEGER,
           cover TEXT NOT NULL,
+          ticket_url TEXT NOT NULL DEFAULT '',
           capacity INTEGER NOT NULL,
           booked INTEGER NOT NULL DEFAULT 0,
           published BOOLEAN NOT NULL DEFAULT TRUE,
@@ -139,6 +146,14 @@ class CmsDatabase {
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
         );
+
+        ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS featured_badge TEXT NOT NULL DEFAULT '';
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS organizer TEXT NOT NULL DEFAULT '';
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS stage TEXT NOT NULL DEFAULT 'Patio Central';
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS is_free BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS presale_price INTEGER;
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS door_price INTEGER;
+        ALTER TABLE events ADD COLUMN IF NOT EXISTS ticket_url TEXT NOT NULL DEFAULT '';
       `);
     } else if (this.sqliteDb) {
       this.sqliteDb.exec(`
@@ -158,6 +173,7 @@ class CmsDatabase {
           price_papas INTEGER,
           sprite TEXT NOT NULL,
           featured_red INTEGER NOT NULL DEFAULT 0,
+          featured_badge TEXT NOT NULL DEFAULT '',
           active INTEGER NOT NULL DEFAULT 1,
           sort_order INTEGER NOT NULL DEFAULT 0
         );
@@ -173,8 +189,14 @@ class CmsDatabase {
           cat_label TEXT NOT NULL,
           cat_color TEXT NOT NULL,
           title TEXT NOT NULL,
+          organizer TEXT NOT NULL DEFAULT '',
+          stage TEXT NOT NULL DEFAULT 'Patio Central',
           description TEXT NOT NULL,
+          is_free INTEGER NOT NULL DEFAULT 0,
+          presale_price INTEGER,
+          door_price INTEGER,
           cover TEXT NOT NULL,
+          ticket_url TEXT NOT NULL DEFAULT '',
           capacity INTEGER NOT NULL,
           booked INTEGER NOT NULL DEFAULT 0,
           published INTEGER NOT NULL DEFAULT 1,
@@ -219,10 +241,69 @@ class CmsDatabase {
           updated_at TEXT NOT NULL
         );
       `);
+
+      this.runSqliteMigrations();
     }
 
     await this.seedInitialContentIfEmpty();
     await this.syncEnvAdminIfConfigured();
+  }
+
+  private runSqliteMigrations(): void {
+    if (!this.sqliteDb) return;
+    const menuCols = new Set(
+      (this.sqliteDb.prepare('PRAGMA table_info(menu_items)').all() as Array<{ name: string }>).map(
+        (c) => c.name
+      )
+    );
+    if (!menuCols.has('featured_badge')) {
+      this.sqliteDb.exec("ALTER TABLE menu_items ADD COLUMN featured_badge TEXT NOT NULL DEFAULT '';");
+    }
+
+    const eventCols = new Set(
+      (this.sqliteDb.prepare('PRAGMA table_info(events)').all() as Array<{ name: string }>).map(
+        (c) => c.name
+      )
+    );
+    const hadOrganizer = eventCols.has('organizer');
+    if (!hadOrganizer) {
+      this.sqliteDb.exec("ALTER TABLE events ADD COLUMN organizer TEXT NOT NULL DEFAULT '';");
+    }
+    if (!eventCols.has('stage')) {
+      this.sqliteDb.exec("ALTER TABLE events ADD COLUMN stage TEXT NOT NULL DEFAULT 'Patio Central';");
+    }
+    if (!eventCols.has('is_free')) {
+      this.sqliteDb.exec('ALTER TABLE events ADD COLUMN is_free INTEGER NOT NULL DEFAULT 0;');
+    }
+    if (!eventCols.has('presale_price')) {
+      this.sqliteDb.exec('ALTER TABLE events ADD COLUMN presale_price INTEGER;');
+    }
+    if (!eventCols.has('door_price')) {
+      this.sqliteDb.exec('ALTER TABLE events ADD COLUMN door_price INTEGER;');
+    }
+    if (!eventCols.has('ticket_url')) {
+      this.sqliteDb.exec("ALTER TABLE events ADD COLUMN ticket_url TEXT NOT NULL DEFAULT '';");
+    }
+
+    if (!hadOrganizer) {
+      for (const defEv of DEFAULT_EVENTS) {
+        this.sqliteDb
+          .prepare(
+            `UPDATE events
+             SET organizer = ?, stage = ?, is_free = ?, presale_price = ?, door_price = ?, ticket_url = ?
+             WHERE id = ? AND organizer = ''`
+          )
+          .run(
+            defEv.organizer,
+            defEv.stage,
+            defEv.isFree ? 1 : 0,
+            defEv.presalePrice,
+            defEv.doorPrice,
+            defEv.ticketUrl,
+            defEv.id
+          );
+      }
+    }
   }
 
   private async syncEnvAdminIfConfigured(): Promise<void> {
@@ -297,7 +378,27 @@ class CmsDatabase {
 
   public async getSiteContent(): Promise<SiteContent> {
     const found = await this.getSiteContentRaw();
-    return found ? { ...DEFAULT_SITE_CONTENT, ...found } : DEFAULT_SITE_CONTENT;
+    if (!found) return DEFAULT_SITE_CONTENT;
+    return {
+      ...DEFAULT_SITE_CONTENT,
+      ...found,
+      heroCanvasPhrases:
+        Array.isArray(found.heroCanvasPhrases) && found.heroCanvasPhrases.length > 0
+          ? found.heroCanvasPhrases
+          : DEFAULT_SITE_CONTENT.heroCanvasPhrases,
+      contactReasons:
+        Array.isArray(found.contactReasons) && found.contactReasons.length > 0
+          ? found.contactReasons
+          : DEFAULT_SITE_CONTENT.contactReasons,
+      sectionsConfig:
+        Array.isArray(found.sectionsConfig) && found.sectionsConfig.length > 0
+          ? found.sectionsConfig
+          : DEFAULT_SITE_CONTENT.sectionsConfig,
+      mapPois:
+        Array.isArray(found.mapPois) && found.mapPois.length > 0
+          ? found.mapPois
+          : DEFAULT_SITE_CONTENT.mapPois,
+    };
   }
 
   public async saveSiteContent(content: SiteContent): Promise<SiteContent> {
@@ -337,6 +438,7 @@ class CmsDatabase {
         pricePapas: r.price_papas === null ? null : Number(r.price_papas),
         sprite: r.sprite,
         featuredRed: Boolean(r.featured_red),
+        featuredBadge: String(r.featured_badge || ''),
         active: Boolean(r.active),
         sortOrder: Number(r.sort_order),
       }));
@@ -356,6 +458,7 @@ class CmsDatabase {
         pricePapas: r.price_papas === null || r.price_papas === undefined ? null : Number(r.price_papas),
         sprite: r.sprite as MenuItem['sprite'],
         featuredRed: Boolean(r.featured_red),
+        featuredBadge: String(r.featured_badge || ''),
         active: Boolean(r.active),
         sortOrder: Number(r.sort_order),
       }));
@@ -366,8 +469,8 @@ class CmsDatabase {
   public async upsertMenuItem(item: MenuItem): Promise<MenuItem> {
     if (this.mode === 'postgres' && this.pgPool) {
       await this.pgPool.query(
-        `INSERT INTO menu_items (id, category, name, subtitle, description, price_simple, price_papas, sprite, featured_red, active, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        `INSERT INTO menu_items (id, category, name, subtitle, description, price_simple, price_papas, sprite, featured_red, featured_badge, active, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (id) DO UPDATE SET
            category = EXCLUDED.category,
            name = EXCLUDED.name,
@@ -377,6 +480,7 @@ class CmsDatabase {
            price_papas = EXCLUDED.price_papas,
            sprite = EXCLUDED.sprite,
            featured_red = EXCLUDED.featured_red,
+           featured_badge = EXCLUDED.featured_badge,
            active = EXCLUDED.active,
            sort_order = EXCLUDED.sort_order`,
         [
@@ -389,6 +493,7 @@ class CmsDatabase {
           item.pricePapas,
           item.sprite,
           item.featuredRed,
+          item.featuredBadge || '',
           item.active,
           item.sortOrder,
         ]
@@ -396,8 +501,8 @@ class CmsDatabase {
     } else if (this.sqliteDb) {
       this.sqliteDb
         .prepare(
-          `INSERT INTO menu_items (id, category, name, subtitle, description, price_simple, price_papas, sprite, featured_red, active, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO menu_items (id, category, name, subtitle, description, price_simple, price_papas, sprite, featured_red, featured_badge, active, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              category = excluded.category,
              name = excluded.name,
@@ -407,6 +512,7 @@ class CmsDatabase {
              price_papas = excluded.price_papas,
              sprite = excluded.sprite,
              featured_red = excluded.featured_red,
+             featured_badge = excluded.featured_badge,
              active = excluded.active,
              sort_order = excluded.sort_order`
         )
@@ -420,6 +526,7 @@ class CmsDatabase {
           item.pricePapas,
           item.sprite,
           item.featuredRed ? 1 : 0,
+          item.featuredBadge || '',
           item.active ? 1 : 0,
           item.sortOrder
         );
@@ -456,8 +563,14 @@ class CmsDatabase {
         catLabel: String(r.cat_label),
         catColor: String(r.cat_color),
         title: String(r.title),
+        organizer: String(r.organizer || ''),
+        stage: String(r.stage || 'Patio Central'),
         description: String(r.description),
+        isFree: Boolean(r.is_free),
+        presalePrice: r.presale_price === null || r.presale_price === undefined ? null : Number(r.presale_price),
+        doorPrice: r.door_price === null || r.door_price === undefined ? null : Number(r.door_price),
         cover: String(r.cover),
+        ticketUrl: String(r.ticket_url || ''),
         capacity: Number(r.capacity),
         booked: Number(r.booked),
         published: Boolean(r.published),
@@ -480,8 +593,14 @@ class CmsDatabase {
         catLabel: String(r.cat_label),
         catColor: String(r.cat_color),
         title: String(r.title),
+        organizer: String(r.organizer || ''),
+        stage: String(r.stage || 'Patio Central'),
         description: String(r.description),
+        isFree: Boolean(r.is_free),
+        presalePrice: r.presale_price === null || r.presale_price === undefined ? null : Number(r.presale_price),
+        doorPrice: r.door_price === null || r.door_price === undefined ? null : Number(r.door_price),
         cover: String(r.cover),
+        ticketUrl: String(r.ticket_url || ''),
         capacity: Number(r.capacity),
         booked: Number(r.booked),
         published: Boolean(r.published),
@@ -494,8 +613,8 @@ class CmsDatabase {
   public async upsertEvent(ev: PatioEvent): Promise<PatioEvent> {
     if (this.mode === 'postgres' && this.pgPool) {
       await this.pgPool.query(
-        `INSERT INTO events (id, date_code, iso_date, start_min, end_min, time_label, discipline, cat_label, cat_color, title, description, cover, capacity, booked, published, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        `INSERT INTO events (id, date_code, iso_date, start_min, end_min, time_label, discipline, cat_label, cat_color, title, organizer, stage, description, is_free, presale_price, door_price, cover, ticket_url, capacity, booked, published, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
          ON CONFLICT (id) DO UPDATE SET
            date_code = EXCLUDED.date_code,
            iso_date = EXCLUDED.iso_date,
@@ -506,8 +625,14 @@ class CmsDatabase {
            cat_label = EXCLUDED.cat_label,
            cat_color = EXCLUDED.cat_color,
            title = EXCLUDED.title,
+           organizer = EXCLUDED.organizer,
+           stage = EXCLUDED.stage,
            description = EXCLUDED.description,
+           is_free = EXCLUDED.is_free,
+           presale_price = EXCLUDED.presale_price,
+           door_price = EXCLUDED.door_price,
            cover = EXCLUDED.cover,
+           ticket_url = EXCLUDED.ticket_url,
            capacity = EXCLUDED.capacity,
            booked = EXCLUDED.booked,
            published = EXCLUDED.published,
@@ -523,8 +648,14 @@ class CmsDatabase {
           ev.catLabel,
           ev.catColor,
           ev.title,
+          ev.organizer || '',
+          ev.stage || 'Patio Central',
           ev.description,
+          ev.isFree,
+          ev.presalePrice,
+          ev.doorPrice,
           ev.cover,
+          ev.ticketUrl || '',
           ev.capacity,
           ev.booked,
           ev.published,
@@ -534,8 +665,8 @@ class CmsDatabase {
     } else if (this.sqliteDb) {
       this.sqliteDb
         .prepare(
-          `INSERT INTO events (id, date_code, iso_date, start_min, end_min, time_label, discipline, cat_label, cat_color, title, description, cover, capacity, booked, published, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO events (id, date_code, iso_date, start_min, end_min, time_label, discipline, cat_label, cat_color, title, organizer, stage, description, is_free, presale_price, door_price, cover, ticket_url, capacity, booked, published, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              date_code = excluded.date_code,
              iso_date = excluded.iso_date,
@@ -546,8 +677,14 @@ class CmsDatabase {
              cat_label = excluded.cat_label,
              cat_color = excluded.cat_color,
              title = excluded.title,
+             organizer = excluded.organizer,
+             stage = excluded.stage,
              description = excluded.description,
+             is_free = excluded.is_free,
+             presale_price = excluded.presale_price,
+             door_price = excluded.door_price,
              cover = excluded.cover,
+             ticket_url = excluded.ticket_url,
              capacity = excluded.capacity,
              booked = excluded.booked,
              published = excluded.published,
@@ -564,8 +701,14 @@ class CmsDatabase {
           ev.catLabel,
           ev.catColor,
           ev.title,
+          ev.organizer || '',
+          ev.stage || 'Patio Central',
           ev.description,
+          ev.isFree ? 1 : 0,
+          ev.presalePrice,
+          ev.doorPrice,
           ev.cover,
+          ev.ticketUrl || '',
           ev.capacity,
           ev.booked,
           ev.published ? 1 : 0,
@@ -1014,6 +1157,24 @@ class CmsDatabase {
         .prepare('UPDATE users SET password_hash = ?, role = ?, status = ?, updated_at = ? WHERE id = ?')
         .run(passwordHash, role, status, updatedAt, id);
     }
+  }
+
+  public async updateUserPassword(id: string, passwordHash: string): Promise<boolean> {
+    const now = new Date().toISOString();
+    if (this.mode === 'postgres' && this.pgPool) {
+      const res = await this.pgPool.query(
+        'UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3',
+        [passwordHash, now, id]
+      );
+      return (res.rowCount ?? 0) > 0;
+    }
+    if (this.sqliteDb) {
+      const res = this.sqliteDb
+        .prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+        .run(passwordHash, now, id);
+      return Number(res.changes) > 0;
+    }
+    return false;
   }
 
   public async deleteUser(id: string): Promise<boolean> {

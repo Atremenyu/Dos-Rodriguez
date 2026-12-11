@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type {
   CustomPage,
+  HomeSectionKey,
   MenuItem,
   PatioEvent,
   SiteContent,
@@ -292,15 +293,49 @@ export const PublicSite: React.FC<{
     });
   };
 
+  const contactReasonsList = useMemo(
+    () =>
+      siteContent.contactReasons && siteContent.contactReasons.length > 0
+        ? siteContent.contactReasons
+        : ['Reservación de mesa / grupo'],
+    [siteContent.contactReasons]
+  );
+
   // Contact form state
   const [fName, setFName] = useState('');
   const [fContact, setFContact] = useState('');
-  const [fReason, setFReason] = useState('Reservación de mesa / grupo');
+  const [fReason, setFReason] = useState(contactReasonsList[0]);
   const [fDate, setFDate] = useState('');
   const [fMessage, setFMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ name?: boolean; contact?: boolean; message?: boolean }>({});
   const [formStatus, setFormStatus] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [submittingForm, setSubmittingForm] = useState(false);
+
+  useEffect(() => {
+    if (!contactReasonsList.includes(fReason)) {
+      setFReason(contactReasonsList[0]);
+    }
+  }, [contactReasonsList, fReason]);
+
+  const orderedSections = useMemo(() => {
+    const fallback = [
+      { key: 'hero' as HomeSectionKey, label: '(00 / Good Mood Food)', navLabel: 'Inicio', visible: true, order: 1 },
+      { key: 'menu' as HomeSectionKey, label: '(01 / Menú Oficial)', navLabel: '(Menú)', visible: true, order: 2 },
+      { key: 'patio' as HomeSectionKey, label: '(02 / Patio Escobedo)', navLabel: '(Patio Escobedo)', visible: true, order: 3 },
+      { key: 'ubicacion' as HomeSectionKey, label: '(03 / Ubicación)', navLabel: '(Ubicación)', visible: true, order: 4 },
+      { key: 'contacto' as HomeSectionKey, label: '(04 / Contacto & Booking)', navLabel: '(Contacto)', visible: true, order: 5 },
+    ];
+    const base = siteContent.sectionsConfig && siteContent.sectionsConfig.length > 0 ? siteContent.sectionsConfig : fallback;
+    return [...base].sort((a, b) => a.order - b.order);
+  }, [siteContent.sectionsConfig]);
+
+  const sectionMap = useMemo(() => {
+    const map: Record<string, { label: string; navLabel: string; visible: boolean }> = {};
+    orderedSections.forEach((s) => {
+      map[s.key] = s;
+    });
+    return map;
+  }, [orderedSections]);
 
   const quickWaReady = fName.trim().length > 1 && fMessage.trim().length > 4;
 
@@ -434,46 +469,31 @@ export const PublicSite: React.FC<{
         </a>
 
         <nav className="nav-links" aria-label="Navegación principal">
-          <a
-            href="#menu"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              triggerWipeTo('#menu');
-            }}
-          >
-            (Menú)
-          </a>
-          <a
-            href="#patio"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              triggerWipeTo('#patio');
-            }}
-          >
-            (Patio Escobedo)
-          </a>
-          <a
-            href="#ubicacion"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              triggerWipeTo('#ubicacion');
-            }}
-          >
-            (Ubicación)
-          </a>
-          <a
-            href="#contacto"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              triggerWipeTo('#contacto');
-            }}
-          >
-            (Contacto)
-          </a>
+          {orderedSections
+            .filter((sec) => sec.visible && sec.key !== 'hero')
+            .map((sec) => {
+              const target =
+                sec.key === 'menu'
+                  ? '#menu'
+                  : sec.key === 'patio'
+                    ? '#patio'
+                    : sec.key === 'ubicacion'
+                      ? '#ubicacion'
+                      : '#contacto';
+              return (
+                <a
+                  key={sec.key}
+                  href={target}
+                  className="nav-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    triggerWipeTo(target);
+                  }}
+                >
+                  {sec.navLabel}
+                </a>
+              );
+            })}
           {navCustomPages.map((pg) => (
             <button
               key={pg.id}
@@ -527,53 +547,40 @@ export const PublicSite: React.FC<{
 
       {/* Drawer móvil */}
       {mobileOpen && (
-        <div className="mobile-drawer" data-surface="ink">
+        <div className="mobile-drawer" data-surface="cream">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <p className="t-micro">(Navegación — {siteContent.brandName})</p>
-            <a
-              href="#menu"
-              className="t-h2"
-              onClick={(e) => {
-                e.preventDefault();
-                triggerWipeTo('#menu');
-              }}
-              style={{ textDecoration: 'none', borderBottom: '1px solid var(--cream)', paddingBottom: '10px' }}
-            >
-              01 / (Menú Oficial)
-            </a>
-            <a
-              href="#patio"
-              className="t-h2"
-              onClick={(e) => {
-                e.preventDefault();
-                triggerWipeTo('#patio');
-              }}
-              style={{ textDecoration: 'none', borderBottom: '1px solid var(--cream)', paddingBottom: '10px' }}
-            >
-              02 / (Patio Escobedo)
-            </a>
-            <a
-              href="#ubicacion"
-              className="t-h2"
-              onClick={(e) => {
-                e.preventDefault();
-                triggerWipeTo('#ubicacion');
-              }}
-              style={{ textDecoration: 'none', borderBottom: '1px solid var(--cream)', paddingBottom: '10px' }}
-            >
-              03 / (Ubicación &amp; Mapa)
-            </a>
-            <a
-              href="#contacto"
-              className="t-h2"
-              onClick={(e) => {
-                e.preventDefault();
-                triggerWipeTo('#contacto');
-              }}
-              style={{ textDecoration: 'none', borderBottom: '1px solid var(--cream)', paddingBottom: '10px' }}
-            >
-              04 / (Contacto &amp; Booking)
-            </a>
+            {orderedSections
+              .filter((sec) => sec.visible && sec.key !== 'hero')
+              .map((sec, idx) => {
+                const target =
+                  sec.key === 'menu'
+                    ? '#menu'
+                    : sec.key === 'patio'
+                      ? '#patio'
+                      : sec.key === 'ubicacion'
+                        ? '#ubicacion'
+                        : '#contacto';
+                return (
+                  <a
+                    key={sec.key}
+                    href={target}
+                    className="t-h2"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      triggerWipeTo(target);
+                    }}
+                    style={{
+                      textDecoration: 'none',
+                      color: 'var(--ink)',
+                      borderBottom: '2px solid var(--ink)',
+                      paddingBottom: '10px',
+                    }}
+                  >
+                    0{idx + 1} / {sec.navLabel}
+                  </a>
+                );
+              })}
             {navCustomPages.map((pg, idx) => (
               <button
                 key={pg.id}
@@ -587,13 +594,13 @@ export const PublicSite: React.FC<{
                   textAlign: 'left',
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: '1px solid var(--cream)',
+                  borderBottom: '2px solid var(--ink)',
                   paddingBottom: '10px',
-                  color: 'var(--cream)',
+                  color: 'var(--ink)',
                   cursor: 'pointer',
                 }}
               >
-                0{5 + idx} / ({pg.navLabel || pg.title})
+                0{orderedSections.filter((s) => s.visible && s.key !== 'hero').length + 1 + idx} / ({pg.navLabel || pg.title})
               </button>
             ))}
             <button
@@ -608,7 +615,7 @@ export const PublicSite: React.FC<{
               Abrir Panel CMS
             </button>
           </div>
-          <div style={{ borderTop: '2px solid var(--cream)', paddingTop: '14px' }}>
+          <div style={{ borderTop: '2px solid var(--ink)', paddingTop: '14px' }}>
             <p className="t-small tnum">
               {siteContent.addressShort} ({siteContent.venueName})
             </p>
@@ -631,147 +638,156 @@ export const PublicSite: React.FC<{
         />
       ) : (
         <main id="top">
-          {/* SECCIÓN 1: HERO */}
-          <section className="hero-section" data-surface="cream">
-            <div className="swiss-container">
-              <div className="hero-stage-grid">
-                <div className="hero-emblem-card hero-emblem-wrap">
-                  <div
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <PixelStarSvg color="#E89D3C" size={16} />
-                    <span className="t-micro tnum">EMBLEMA OFICIAL · {siteContent.estYear}</span>
-                    <PixelStarSvg color="#D4322B" size={16} />
-                  </div>
+          {orderedSections
+            .filter((sec) => sec.visible)
+            .map((sec) => {
+              if (sec.key === 'hero') {
+                return (
+                  <React.Fragment key="hero">
+                    {/* SECCIÓN 1: HERO */}
+                    <section className="hero-section" data-surface="cream">
+                      <div className="swiss-container">
+                        <div className="hero-stage-grid">
+                          <div className="hero-emblem-card hero-emblem-wrap">
+                            <div
+                              style={{
+                                width: '100%',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <PixelStarSvg color="#E89D3C" size={16} />
+                              <span className="t-micro tnum">EMBLEMA OFICIAL · {siteContent.estYear}</span>
+                              <PixelStarSvg color="#D4322B" size={16} />
+                            </div>
 
-                  <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-                    <OfficialEmblemSvg scale={3} estYear={siteContent.estYear} />
-                  </div>
+                            <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+                              <OfficialEmblemSvg scale={3} estYear={siteContent.estYear} />
+                            </div>
 
-                  <div
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      borderTop: '1px solid var(--ink)',
-                      paddingTop: '8px',
-                    }}
-                  >
-                    <span className="t-micro">{siteContent.socialHandle}</span>
-                    <PixelStarSvg color="#E89D3C" size={14} />
-                  </div>
-                </div>
+                            <div
+                              style={{
+                                width: '100%',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                borderTop: '1px solid var(--ink)',
+                                paddingTop: '8px',
+                              }}
+                            >
+                              <span className="t-micro">{siteContent.socialHandle}</span>
+                              <PixelStarSvg color="#E89D3C" size={14} />
+                            </div>
+                          </div>
 
-                <HeroCanvas phrases={siteContent.heroCanvasPhrases} motionOff={motionOff} />
-              </div>
+                          <HeroCanvas phrases={siteContent.heroCanvasPhrases} motionOff={motionOff} />
+                        </div>
 
-              <div className="swiss-grid">
-                <div className="col-aside">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <PixelStarSvg color="#D4322B" size={14} />
-                    <p className="t-micro">(00 / Good Mood Food)</p>
-                  </div>
-                  <p className="t-small tnum" style={{ marginTop: '8px', fontWeight: 700 }}>
-                    {siteContent.brandName}
-                    <br />
-                    TOP SIRLOIN RECIÉN MOLIDA
-                    <br />
-                    EST. {siteContent.estYear} · CENTRO MTY
-                  </p>
-                  <div style={{ marginTop: '14px' }}>
-                    <PixelWeaveSvg type="tartan" colors={['#D4322B', '#E89D3C', '#FFFFFF', '#1D1B1A']} />
-                  </div>
-                </div>
+                        <div className="swiss-grid">
+                          <div className="col-aside">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <PixelStarSvg color="#D4322B" size={14} />
+                              <p className="t-micro">{sectionMap.hero?.label || '(00 / Good Mood Food)'}</p>
+                            </div>
+                            <p className="t-small tnum" style={{ marginTop: '8px', fontWeight: 700 }}>
+                              {siteContent.brandName}
+                              <br />
+                              TOP SIRLOIN RECIÉN MOLIDA
+                              <br />
+                              EST. {siteContent.estYear} · CENTRO MTY
+                            </p>
+                            <div style={{ marginTop: '14px' }}>
+                              <PixelWeaveSvg type="tartan" colors={['#D4322B', '#E89D3C', '#FFFFFF', '#1D1B1A']} />
+                            </div>
+                          </div>
 
-                <div className="col-main">
-                  <h1 className="t-h1">{siteContent.heroTitle}</h1>
-                  <p className="t-lead" style={{ marginTop: '16px', maxWidth: '68ch' }}>
-                    {siteContent.heroLead}
-                  </p>
+                          <div className="col-main">
+                            <h1 className="t-h1">{siteContent.heroTitle}</h1>
+                            <p className="t-lead" style={{ marginTop: '16px', maxWidth: '68ch' }}>
+                              {siteContent.heroLead}
+                            </p>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '24px' }}>
-                    <a
-                      href="#menu"
-                      className="btn-primary"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        triggerWipeTo('#menu');
-                      }}
-                    >
-                      <span>{siteContent.heroCtaPrimary}</span>
-                      <PixelIconSvg name="arrow-right" />
-                    </a>
-                    <a
-                      href="#ubicacion"
-                      className="btn-outline"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        triggerWipeTo('#ubicacion');
-                      }}
-                      style={{ background: 'var(--paper)' }}
-                    >
-                      <span>{siteContent.heroCtaSecondary}</span>
-                      <PixelIconSvg name="tri-down" />
-                    </a>
-                  </div>
-                </div>
-              </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '24px' }}>
+                              <a
+                                href="#menu"
+                                className="btn-primary"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  triggerWipeTo('#menu');
+                                }}
+                              >
+                                <span>{siteContent.heroCtaPrimary}</span>
+                                <PixelIconSvg name="arrow-right" />
+                              </a>
+                              <a
+                                href="#ubicacion"
+                                className="btn-outline"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  triggerWipeTo('#ubicacion');
+                                }}
+                                style={{ background: 'var(--paper)' }}
+                              >
+                                <span>{siteContent.heroCtaSecondary}</span>
+                                <PixelIconSvg name="tri-down" />
+                              </a>
+                            </div>
+                          </div>
+                        </div>
 
-              <div className="hero-meta-strip tnum">
-                <div className="hero-meta-cell">
-                  <span className="t-micro">(Horario Oficial)</span>
-                  <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
-                    {siteContent.scheduleLabel}
-                  </p>
-                </div>
-                <div className="hero-meta-cell">
-                  <span className="t-micro">(Dirección)</span>
-                  <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
-                    {siteContent.addressShort}
-                  </p>
-                </div>
-                <div className="hero-meta-cell">
-                  <span className="t-micro">(WhatsApp &amp; Tel)</span>
-                  <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
-                    <a href={`tel:+${siteContent.whatsappRaw}`} style={{ textDecoration: 'underline' }}>
-                      {siteContent.whatsappDisplay}
-                    </a>
-                  </p>
-                </div>
-                <div className="hero-meta-cell">
-                  <span className="t-micro">(Sede)</span>
-                  <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
-                    {siteContent.venueName}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
+                        <div className="hero-meta-strip tnum">
+                          <div className="hero-meta-cell">
+                            <span className="t-micro">(Horario Oficial)</span>
+                            <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
+                              {siteContent.scheduleLabel}
+                            </p>
+                          </div>
+                          <div className="hero-meta-cell">
+                            <span className="t-micro">(Dirección)</span>
+                            <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
+                              {siteContent.addressShort}
+                            </p>
+                          </div>
+                          <div className="hero-meta-cell">
+                            <span className="t-micro">(WhatsApp &amp; Tel)</span>
+                            <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
+                              <a href={`tel:+${siteContent.whatsappRaw}`} style={{ textDecoration: 'underline' }}>
+                                {siteContent.whatsappDisplay}
+                              </a>
+                            </p>
+                          </div>
+                          <div className="hero-meta-cell">
+                            <span className="t-micro">(Sede)</span>
+                            <p className="t-small" style={{ fontWeight: 700, marginTop: '4px' }}>
+                              {siteContent.venueName}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                    <CheckerboardBandSvg />
+                  </React.Fragment>
+                );
+              }
 
-          <CheckerboardBandSvg />
-
-          {/* SECCIÓN 2: MENÚ OFICIAL */}
-          <section id="menu" className="section-block" data-surface="paper">
-            <div className="swiss-container">
-              <div className="swiss-grid" style={{ marginBottom: '28px' }}>
-                <div className="col-aside">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <PixelStarSvg color="#E89D3C" size={14} />
-                    <p className="t-micro">(01 / Menú Oficial)</p>
-                  </div>
-                  <div style={{ marginTop: '12px' }}>
-                    <BitmapTextSvg lines={`EST.${siteContent.estYear}`} cellH={3.2} fill="#D4322B" />
-                  </div>
-                  <p className="t-small" style={{ marginTop: '10px' }}>
-                    {siteContent.menuAsideNote}
-                  </p>
-                </div>
+              if (sec.key === 'menu') {
+                return (
+                  <section key="menu" id="menu" className="section-block" data-surface="paper">
+                    <div className="swiss-container">
+                      <div className="swiss-grid" style={{ marginBottom: '28px' }}>
+                        <div className="col-aside">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <PixelStarSvg color="#E89D3C" size={14} />
+                            <p className="t-micro">{sectionMap.menu?.label || '(01 / Menú Oficial)'}</p>
+                          </div>
+                          <div style={{ marginTop: '12px' }}>
+                            <BitmapTextSvg lines={`EST.${siteContent.estYear}`} cellH={3.2} fill="#D4322B" />
+                          </div>
+                          <p className="t-small" style={{ marginTop: '10px' }}>
+                            {siteContent.menuAsideNote}
+                          </p>
+                        </div>
 
                 <div className="col-main">
                   <div
@@ -911,7 +927,7 @@ export const PublicSite: React.FC<{
                                   padding: '2px 6px',
                                 }}
                               >
-                                DESTACADA
+                                {item.featuredBadge || 'DESTACADA'}
                               </span>
                             )}
                           </div>
@@ -1010,7 +1026,7 @@ export const PublicSite: React.FC<{
                     }}
                   >
                     <h3 className="t-lead" style={{ fontWeight: 700, textTransform: 'uppercase' }}>
-                      EXTRAS &amp; BEBIDAS
+                      {siteContent.extrasBoxTitle || 'EXTRAS & BEBIDAS'}
                     </h3>
                     <span className="t-micro tnum">(TOCA + PARA SUMAR A TU COMANDA)</span>
                   </div>
@@ -1045,7 +1061,7 @@ export const PublicSite: React.FC<{
                       }}
                     >
                       <span className="t-micro" style={{ color: 'var(--mustard)' }}>
-                        (BEBIDAS)
+                        {siteContent.drinksSectionLabel || '(BEBIDAS)'}
                       </span>
                       {drinksItems.map((drk) => (
                         <div
@@ -1161,26 +1177,29 @@ export const PublicSite: React.FC<{
               </div>
             </div>
           </section>
+                );
+              }
 
-          {/* SECCIÓN 3: CALENDARIO PATIO ESCOBEDO */}
-          <section id="patio" className="section-block" data-surface="cream">
-            <div className="swiss-container">
-              <div className="swiss-grid" style={{ marginBottom: '28px' }}>
-                <div className="col-aside">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <PixelStarSvg color="#D4322B" size={14} />
-                    <p className="t-micro">(02 / Patio Escobedo)</p>
-                  </div>
-                  <p className="t-small" style={{ marginTop: '10px', fontWeight: 700 }}>
-                    {siteContent.patioSidebarSubtitle}
-                  </p>
-                  <p className="t-small" style={{ marginTop: '8px' }}>
-                    {siteContent.patioSidebarDesc}
-                  </p>
-                  <div style={{ marginTop: '16px' }}>
-                    <PixelWeaveSvg type="cross" colors={['#1D1B1A', '#E89D3C', '#D4322B', '#FFFFFF']} />
-                  </div>
-                </div>
+              if (sec.key === 'patio') {
+                return (
+                  <section key="patio" id="patio" className="section-block" data-surface="cream">
+                    <div className="swiss-container">
+                      <div className="swiss-grid" style={{ marginBottom: '28px' }}>
+                        <div className="col-aside">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <PixelStarSvg color="#D4322B" size={14} />
+                            <p className="t-micro">{sectionMap.patio?.label || '(02 / Patio Escobedo)'}</p>
+                          </div>
+                          <p className="t-small" style={{ marginTop: '10px', fontWeight: 700 }}>
+                            {siteContent.patioSidebarSubtitle}
+                          </p>
+                          <p className="t-small" style={{ marginTop: '8px' }}>
+                            {siteContent.patioSidebarDesc}
+                          </p>
+                          <div style={{ marginTop: '16px' }}>
+                            <PixelWeaveSvg type="cross" colors={['#1D1B1A', '#E89D3C', '#D4322B', '#FFFFFF']} />
+                          </div>
+                        </div>
 
                 <div className="col-main">
                   <h2 className="t-h2">{siteContent.patioSectionTitle}</h2>
@@ -1309,9 +1328,24 @@ export const PublicSite: React.FC<{
                           >
                             {ev.title}
                           </button>
-                          <p className="t-small" style={{ marginTop: '4px' }}>
-                            {ev.cover} · Patio Central
+                          <p className="t-small tnum" style={{ marginTop: '4px' }}>
+                            {ev.isFree
+                              ? 'Entrada Libre'
+                              : ev.presalePrice !== null || ev.doorPrice !== null
+                                ? [
+                                    ev.presalePrice !== null ? `Preventa: $${ev.presalePrice} MXN` : null,
+                                    ev.doorPrice !== null ? `Día del evento: $${ev.doorPrice} MXN` : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                : ev.cover}
+                            {ev.stage ? ` · ${ev.stage}` : ' · Patio Central'}
                           </p>
+                          {ev.organizer && (
+                            <p className="t-micro" style={{ marginTop: '4px' }}>
+                              Organiza: {ev.organizer}
+                            </p>
+                          )}
                         </div>
 
                         <div className="tnum">
@@ -1340,19 +1374,23 @@ export const PublicSite: React.FC<{
               </div>
             </div>
           </section>
+                );
+              }
 
-          {/* SECCIÓN 4: UBICACIÓN Y MAPA PIXEL ART */}
-          <PixelMapSection siteContent={siteContent} onCopy={copyPlainText} />
+              if (sec.key === 'ubicacion') {
+                return <PixelMapSection key="ubicacion" siteContent={siteContent} onCopy={copyPlainText} />;
+              }
 
-          {/* SECCIÓN 5: CONTACTO Y BOOKING */}
-          <section id="contacto" className="section-block" data-surface="cream">
-            <div className="swiss-container">
-              <div className="swiss-grid">
-                <div className="col-aside">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <PixelStarSvg color="#D4322B" size={14} />
-                    <p className="t-micro">(04 / Contacto &amp; Booking)</p>
-                  </div>
+              if (sec.key === 'contacto') {
+                return (
+                  <section key="contacto" id="contacto" className="section-block" data-surface="cream">
+                    <div className="swiss-container">
+                      <div className="swiss-grid">
+                        <div className="col-aside">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <PixelStarSvg color="#D4322B" size={14} />
+                            <p className="t-micro">{sectionMap.contacto?.label || '(04 / Contacto & Booking)'}</p>
+                          </div>
                   <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                     <div style={{ borderTop: '1px solid var(--ink)', paddingTop: '10px' }}>
                       <span className="t-micro">(WhatsApp &amp; Teléfono Oficial)</span>
@@ -1466,16 +1504,11 @@ export const PublicSite: React.FC<{
                           value={fReason}
                           onChange={(e) => setFReason(e.target.value)}
                         >
-                          <option value="Reservación de mesa / grupo">Reservación de mesa / grupo</option>
-                          <option value="Propuesta de tocada o concierto en Patio Escobedo">
-                            Propuesta de tocada o concierto en Patio Escobedo
-                          </option>
-                          <option value="Propuesta de lectura, presentación o mercadito">
-                            Propuesta de lectura, presentación o mercadito
-                          </option>
-                          <option value="Catering / Evento privado Dos Rodríguez">
-                            Catering / Evento privado Dos Rodríguez
-                          </option>
+                          {contactReasonsList.map((reason) => (
+                            <option key={reason} value={reason}>
+                              {reason}
+                            </option>
+                          ))}
                         </select>
                       </div>
 
@@ -1574,6 +1607,11 @@ export const PublicSite: React.FC<{
               </div>
             </div>
           </section>
+                );
+              }
+
+              return null;
+            })}
         </main>
       )}
 
@@ -1766,15 +1804,36 @@ export const PublicSite: React.FC<{
                   </p>
                 </div>
                 <div>
-                  <span className="t-micro">(Entrada / Cover)</span>
+                  <span className="t-micro">(Costos / Entrada)</span>
+                  {modalEvent.isFree ? (
+                    <p className="t-small" style={{ fontWeight: 700 }}>
+                      Entrada Libre
+                    </p>
+                  ) : modalEvent.presalePrice !== null || modalEvent.doorPrice !== null ? (
+                    <div style={{ fontWeight: 700 }} className="t-small">
+                      {modalEvent.presalePrice !== null && (
+                        <p>Preventa: ${modalEvent.presalePrice} MXN</p>
+                      )}
+                      {modalEvent.doorPrice !== null && (
+                        <p>Día del evento: ${modalEvent.doorPrice} MXN</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="t-small" style={{ fontWeight: 700 }}>
+                      {modalEvent.cover}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <span className="t-micro">(Organizador / Presenta)</span>
                   <p className="t-small" style={{ fontWeight: 700 }}>
-                    {modalEvent.cover}
+                    {modalEvent.organizer || 'Patio Escobedo'}
                   </p>
                 </div>
                 <div>
                   <span className="t-micro">(Escenario)</span>
                   <p className="t-small" style={{ fontWeight: 700 }}>
-                    Patio Central — {siteContent.addressShort}
+                    {modalEvent.stage || 'Patio Central'} — {siteContent.addressShort}
                   </p>
                 </div>
                 <div>
@@ -1788,7 +1847,18 @@ export const PublicSite: React.FC<{
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+                {modalEvent.ticketUrl && (
+                  <a
+                    href={modalEvent.ticketUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline"
+                  >
+                    <span>Comprar Preventa</span>
+                    <PixelIconSvg name="arrow-right" />
+                  </a>
+                )}
                 <button
                   type="button"
                   className="btn-primary"
