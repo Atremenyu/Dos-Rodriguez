@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import type {
   CustomPage,
   HomeSectionKey,
@@ -7,7 +7,7 @@ import type {
   SiteContent,
   SurfaceTheme,
 } from '../shared/cmsTypes';
-import { DynamicPageView } from './DynamicPageView';
+import { CursorTrailCanvas } from './CursorTrailCanvas';
 import { HeroCanvas } from './HeroCanvas';
 import {
   BitmapTextSvg,
@@ -16,24 +16,24 @@ import {
   FoamHandSvg,
   FoodSpriteSvg,
   OfficialEmblemSvg,
+  PixelHamburgerIcon,
   PixelIconSvg,
   PixelStarSvg,
   PixelWeaveSvg,
 } from './PixelArt';
 import { PixelMapSection } from './PixelMapSection';
 
+const DynamicPageView = React.lazy(() =>
+  import('./DynamicPageView').then((m) => ({ default: m.DynamicPageView }))
+);
+const CalendarExportModal = React.lazy(() =>
+  import('./CalendarExportModal').then((m) => ({ default: m.CalendarExportModal }))
+);
+
 interface CartEntry {
   label: string;
   price: number;
   qty: number;
-}
-
-interface CursorPixel {
-  id: number;
-  x: number;
-  y: number;
-  color: string;
-  stage: 0 | 1 | 2;
 }
 
 export const PublicSite: React.FC<{
@@ -44,7 +44,6 @@ export const PublicSite: React.FC<{
   activePageSlug: string | null;
   onNavigateHome: () => void;
   onNavigatePage: (slug: string) => void;
-  onNavigateAdmin: () => void;
 }> = ({
   siteContent,
   menuItems,
@@ -53,7 +52,6 @@ export const PublicSite: React.FC<{
   activePageSlug,
   onNavigateHome,
   onNavigatePage,
-  onNavigateAdmin,
 }) => {
   const [motionOff, setMotionOff] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -65,7 +63,27 @@ export const PublicSite: React.FC<{
   const [headerSurface, setHeaderSurface] = useState<SurfaceTheme>('cream');
   const [topBtnSurface, setTopBtnSurface] = useState<SurfaceTheme>('cream');
   const [showTopBtn, setShowTopBtn] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerState, setDrawerState] = useState<'closed' | 'open' | 'closing'>('closed');
+  const mobileOpen = drawerState === 'open';
+
+  const openMobileDrawer = () => setDrawerState('open');
+  const closeMobileDrawer = () => {
+    setDrawerState((prev) => {
+      if (prev !== 'open') return 'closed';
+      if (motionOff) return 'closed';
+      window.setTimeout(() => setDrawerState('closed'), 230);
+      return 'closing';
+    });
+  };
+
+  useEffect(() => {
+    if (drawerState === 'closed') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMobileDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerState, motionOff]);
 
   // Toast
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -83,68 +101,62 @@ export const PublicSite: React.FC<{
     document.body.classList.toggle('motion-off', motionOff);
   }, [motionOff]);
 
-  // Surface observer on scroll
+  // Surface observer on scroll (rAF-throttled + cached section nodes)
   useEffect(() => {
+    let sections = Array.from(
+      document.querySelectorAll<HTMLElement>('section[data-surface], footer[data-surface]')
+    );
+    let rafId = 0;
+
     const syncSurfaces = () => {
+      rafId = 0;
+      if (sections.length === 0) {
+        sections = Array.from(
+          document.querySelectorAll<HTMLElement>('section[data-surface], footer[data-surface]')
+        );
+      }
       const headerY = 64;
       const bottomY = window.innerHeight - 24;
-      const sections = document.querySelectorAll<HTMLElement>('section[data-surface], footer[data-surface]');
-      sections.forEach((sec) => {
+      let nextHeader: SurfaceTheme | null = null;
+      let nextTopBtn: SurfaceTheme | null = null;
+
+      for (let i = 0; i < sections.length; i++) {
+        const sec = sections[i];
         const rect = sec.getBoundingClientRect();
         const surf = sec.getAttribute('data-surface') as SurfaceTheme | null;
-        if (!surf) return;
-        if (rect.top <= headerY && rect.bottom > headerY) setHeaderSurface(surf);
-        if (rect.top <= bottomY && rect.bottom > bottomY) setTopBtnSurface(surf);
-      });
-      setShowTopBtn(window.scrollY > 360);
+        if (!surf) continue;
+        if (rect.top <= headerY && rect.bottom > headerY) nextHeader = surf;
+        if (rect.top <= bottomY && rect.bottom > bottomY) nextTopBtn = surf;
+      }
+
+      if (nextHeader) {
+        setHeaderSurface((prev) => (prev === nextHeader ? prev : nextHeader));
+      }
+      if (nextTopBtn) {
+        setTopBtnSurface((prev) => (prev === nextTopBtn ? prev : nextTopBtn));
+      }
+      const shouldShowTop = window.scrollY > 360;
+      setShowTopBtn((prev) => (prev === shouldShowTop ? prev : shouldShowTop));
     };
-    window.addEventListener('scroll', syncSurfaces, { passive: true });
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(syncSurfaces);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
     syncSurfaces();
-    return () => window.removeEventListener('scroll', syncSurfaces);
-  }, [activePageSlug]);
-
-  // Quantized 16x16px cursor trail
-  const [cursorPixels, setCursorPixels] = useState<CursorPixel[]>([]);
-  useEffect(() => {
-    if (motionOff) {
-      setCursorPixels([]);
-      return;
-    }
-    let lastKey = '';
-    let seq = 0;
-    const colors = ['#D4322B', '#E89D3C', '#2BA676', '#1D1B1A'];
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      const gx = Math.floor(e.clientX / 16) * 16;
-      const gy = Math.floor(e.clientY / 16) * 16;
-      const key = `${gx},${gy}`;
-      if (key === lastKey) return;
-      lastKey = key;
-
-      const id = ++seq;
-      const color = colors[id % colors.length];
-      setCursorPixels((prev) => [...prev.slice(-14), { id, x: gx, y: gy, color, stage: 0 }]);
-
-      window.setTimeout(() => {
-        setCursorPixels((prev) => prev.map((p) => (p.id === id ? { ...p, stage: 1 } : p)));
-      }, 120);
-      window.setTimeout(() => {
-        setCursorPixels((prev) => prev.map((p) => (p.id === id ? { ...p, stage: 2 } : p)));
-      }, 240);
-      window.setTimeout(() => {
-        setCursorPixels((prev) => prev.filter((p) => p.id !== id));
-      }, 360);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
     };
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, [motionOff]);
+  }, [activePageSlug, siteContent.sectionsConfig]);
 
   // Pixel Wipe
   const [wipeStage, setWipeStage] = useState<'idle' | 'in' | 'out'>('idle');
   const triggerWipeTo = (targetSelector: string) => {
-    setMobileOpen(false);
+    closeMobileDrawer();
     if (activePageSlug) {
       onNavigateHome();
       window.setTimeout(() => {
@@ -258,6 +270,7 @@ export const PublicSite: React.FC<{
   );
   const [dismissedConflict, setDismissedConflict] = useState(false);
   const [modalEvent, setModalEvent] = useState<PatioEvent | null>(null);
+  const [calendarModalEvent, setCalendarModalEvent] = useState<PatioEvent | null>(null);
 
   const filteredEvents = useMemo(() => {
     return events.filter((ev) => {
@@ -291,6 +304,16 @@ export const PublicSite: React.FC<{
       showToast('(Guardado en Mi agenda)');
       return [...prev, eventId];
     });
+  };
+
+  const handleAttendAndExport = (ev: PatioEvent) => {
+    const alreadySaved = savedAgenda.includes(ev.id);
+    if (!alreadySaved) {
+      setDismissedConflict(false);
+      setSavedAgenda((prev) => (prev.includes(ev.id) ? prev : [...prev, ev.id]));
+      showToast('(Guardado en Mi agenda · Elige tu calendario)');
+    }
+    setCalendarModalEvent(ev);
   };
 
   const contactReasonsList = useMemo(
@@ -404,33 +427,15 @@ export const PublicSite: React.FC<{
 
   return (
     <div data-surface="cream">
-      {/* Estela de cursor cuantizada (16x16px) */}
-      <div className="cursor-trail-layer" aria-hidden="true">
-        {cursorPixels.map((p) => {
-          const size = p.stage === 0 ? 16 : p.stage === 1 ? 10 : 4;
-          const offset = p.stage === 0 ? 0 : p.stage === 1 ? 3 : 6;
-          return (
-            <div
-              key={p.id}
-              className="cursor-pixel"
-              style={{
-                left: `${p.x + offset}px`,
-                top: `${p.y + offset}px`,
-                width: `${size}px`,
-                height: `${size}px`,
-                backgroundColor: p.color,
-              }}
-            />
-          );
-        })}
-      </div>
+      {/* Estela de cursor cuantizada (16x16px) sin re-renders */}
+      <CursorTrailCanvas motionOff={motionOff} />
 
-      {/* Pixel Wipe Overlay */}
+      {/* Pixel Wipe Overlay (24 celdas GPU-light) */}
       {wipeStage !== 'idle' && (
         <div className="pixel-wipe-overlay" aria-hidden="true">
-          {Array.from({ length: 96 }).map((_, idx) => {
+          {Array.from({ length: 24 }).map((_, idx) => {
             const bg = idx % 3 === 0 ? '#D4322B' : idx % 3 === 1 ? '#E89D3C' : '#1D1B1A';
-            const delayMs = ((idx % 12) + Math.floor(idx / 12)) * 10;
+            const delayMs = ((idx % 6) + Math.floor(idx / 6)) * 18;
             return (
               <div
                 key={idx}
@@ -500,7 +505,7 @@ export const PublicSite: React.FC<{
               type="button"
               className={`nav-link ${activePageSlug === pg.slug ? 'active' : ''}`}
               onClick={() => {
-                setMobileOpen(false);
+                closeMobileDrawer();
                 onNavigatePage(pg.slug);
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}
@@ -513,14 +518,14 @@ export const PublicSite: React.FC<{
         <div className="header-actions">
           <button
             type="button"
-            className="nav-link tnum"
+            className="nav-link tnum header-order-btn"
             onClick={() => triggerWipeTo('#orderBar')}
           >
             (Pedido: {cartSummary.totalQty})
           </button>
           <button
             type="button"
-            className="nav-link tnum"
+            className="nav-link tnum header-motion-btn"
             aria-pressed={!motionOff}
             onClick={() => setMotionOff((m) => !m)}
           >
@@ -528,114 +533,201 @@ export const PublicSite: React.FC<{
           </button>
           <button
             type="button"
-            className="nav-link"
-            onClick={onNavigateAdmin}
-          >
-            (CMS)
-          </button>
-          <button
-            type="button"
-            className="btn-outline mobile-menu-btn"
+            className="mobile-menu-btn"
             aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((o) => !o)}
-            style={{ padding: '6px 10px' }}
+            aria-label={mobileOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+            onClick={() => (mobileOpen ? closeMobileDrawer() : openMobileDrawer())}
           >
-            (Índice)
+            <PixelHamburgerIcon isOpen={mobileOpen} size={20} />
           </button>
         </div>
       </header>
 
-      {/* Drawer móvil */}
-      {mobileOpen && (
-        <div className="mobile-drawer" data-surface="cream">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <p className="t-micro">(Navegación — {siteContent.brandName})</p>
-            {orderedSections
-              .filter((sec) => sec.visible && sec.key !== 'hero')
-              .map((sec, idx) => {
-                const target =
-                  sec.key === 'menu'
-                    ? '#menu'
-                    : sec.key === 'patio'
-                      ? '#patio'
-                      : sec.key === 'ubicacion'
-                        ? '#ubicacion'
-                        : '#contacto';
-                return (
-                  <a
-                    key={sec.key}
-                    href={target}
-                    className="t-h2"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      triggerWipeTo(target);
-                    }}
-                    style={{
-                      textDecoration: 'none',
-                      color: 'var(--ink)',
-                      borderBottom: '2px solid var(--ink)',
-                      paddingBottom: '10px',
-                    }}
+      {/* Drawer lateral elástico estilo pixel art */}
+      {drawerState !== 'closed' && (
+        <div
+          className={`mobile-drawer-backdrop ${drawerState === 'closing' ? 'closing' : ''}`}
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeMobileDrawer();
+          }}
+        >
+          <aside
+            className="mobile-drawer-panel"
+            aria-label="Menú lateral de navegación"
+            data-surface="cream"
+          >
+            {/* Borde decorativo pixel-staircase vertical (CSS puro) */}
+            <div className="drawer-pixel-spine" aria-hidden="true" />
+
+            <div className="drawer-inner">
+              <div>
+                <div className="drawer-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <PixelStarSvg color="#D4322B" size={14} />
+                    <span className="t-micro">{siteContent.brandName} · MENÚ</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="drawer-close-btn"
+                    aria-label="Cerrar menú lateral"
+                    onClick={closeMobileDrawer}
                   >
-                    0{idx + 1} / {sec.navLabel}
-                  </a>
-                );
-              })}
-            {navCustomPages.map((pg, idx) => (
-              <button
-                key={pg.id}
-                type="button"
-                className="t-h2"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onNavigatePage(pg.slug);
-                }}
+                    <PixelHamburgerIcon isOpen size={18} />
+                  </button>
+                </div>
+
+                <nav className="drawer-nav-list" style={{ marginTop: '14px' }} aria-label="Secciones principales">
+                  {orderedSections
+                    .filter((sec) => sec.visible && sec.key !== 'hero')
+                    .map((sec, idx) => {
+                      const target =
+                        sec.key === 'menu'
+                          ? '#menu'
+                          : sec.key === 'patio'
+                            ? '#patio'
+                            : sec.key === 'ubicacion'
+                              ? '#ubicacion'
+                              : '#contacto';
+                      return (
+                        <a
+                          key={sec.key}
+                          href={target}
+                          className="drawer-nav-item"
+                          style={{ ['--item-idx' as string]: idx }}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            triggerWipeTo(target);
+                          }}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span
+                              className="t-micro tnum"
+                              style={{
+                                backgroundColor: 'var(--red)',
+                                color: 'var(--paper)',
+                                padding: '2px 6px',
+                                border: '1px solid var(--ink)',
+                              }}
+                            >
+                              0{idx + 1}
+                            </span>
+                            <span className="t-lead" style={{ fontWeight: 700 }}>
+                              {sec.navLabel}
+                            </span>
+                          </span>
+                          <PixelIconSvg name="arrow-right" size={12} />
+                        </a>
+                      );
+                    })}
+
+                  {navCustomPages.map((pg, idx) => {
+                    const baseCount = orderedSections.filter((s) => s.visible && s.key !== 'hero').length;
+                    return (
+                      <button
+                        key={pg.id}
+                        type="button"
+                        className={`drawer-nav-item ${activePageSlug === pg.slug ? 'active' : ''}`}
+                        style={{ ['--item-idx' as string]: baseCount + idx }}
+                        onClick={() => {
+                          closeMobileDrawer();
+                          onNavigatePage(pg.slug);
+                          window.scrollTo({ top: 0, behavior: 'auto' });
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span
+                            className="t-micro tnum"
+                            style={{
+                              backgroundColor: 'var(--ink)',
+                              color: 'var(--mustard)',
+                              padding: '2px 6px',
+                              border: '1px solid var(--ink)',
+                            }}
+                          >
+                            0{baseCount + 1 + idx}
+                          </span>
+                          <span className="t-lead" style={{ fontWeight: 700 }}>
+                            ({pg.navLabel || pg.title})
+                          </span>
+                        </span>
+                        <PixelIconSvg name="arrow-right" size={12} />
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <div className="drawer-quick-grid" style={{ marginTop: '14px' }}>
+                  <button
+                    type="button"
+                    className="drawer-quick-btn tnum"
+                    onClick={() => triggerWipeTo('#orderBar')}
+                  >
+                    <span>Pedido ({cartSummary.totalQty})</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="drawer-quick-btn tnum"
+                    aria-pressed={!motionOff}
+                    onClick={() => setMotionOff((m) => !m)}
+                  >
+                    <span>Motion: {motionOff ? 'Off' : 'On'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
                 style={{
-                  textAlign: 'left',
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: '2px solid var(--ink)',
-                  paddingBottom: '10px',
-                  color: 'var(--ink)',
-                  cursor: 'pointer',
+                  border: '2px solid var(--ink)',
+                  backgroundColor: 'var(--paper)',
+                  padding: '12px',
                 }}
               >
-                0{orderedSections.filter((s) => s.visible && s.key !== 'hero').length + 1 + idx} / ({pg.navLabel || pg.title})
-              </button>
-            ))}
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                setMobileOpen(false);
-                onNavigateAdmin();
-              }}
-              style={{ alignSelf: 'flex-start', marginTop: '8px' }}
-            >
-              Abrir Panel CMS
-            </button>
-          </div>
-          <div style={{ borderTop: '2px solid var(--ink)', paddingTop: '14px' }}>
-            <p className="t-small tnum">
-              {siteContent.addressShort} ({siteContent.venueName})
-            </p>
-            <p className="t-micro" style={{ marginTop: '4px' }}>
-              {siteContent.scheduleLabel} · TOP SIRLOIN RECIÉN MOLIDA
-            </p>
-          </div>
+                <p className="t-micro" style={{ color: 'var(--red)' }}>
+                  {siteContent.venueName}
+                </p>
+                <p className="t-small tnum" style={{ fontWeight: 700, marginTop: '4px' }}>
+                  {siteContent.addressShort}
+                </p>
+                <p className="t-micro" style={{ marginTop: '4px' }}>
+                  {siteContent.scheduleLabel}
+                </p>
+                <a
+                  href={`https://wa.me/${siteContent.whatsappRaw}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                  style={{ width: '100%', marginTop: '10px', padding: '9px 12px' }}
+                >
+                  <span>WhatsApp {siteContent.whatsappDisplay}</span>
+                  <PixelIconSvg name="arrow-right" />
+                </a>
+              </div>
+            </div>
+          </aside>
         </div>
       )}
 
       {/* CONTENIDO PRINCIPAL: PÁGINA DINÁMICA O HOME COMPLETO */}
       {activeCustomPage ? (
-        <DynamicPageView
-          page={activeCustomPage}
-          siteContent={siteContent}
-          menuItems={menuItems}
-          events={events}
-          onBackHome={onNavigateHome}
-          onShowToast={showToast}
-        />
+        <Suspense
+          fallback={
+            <main style={{ paddingTop: 'var(--header-h)', minHeight: '60vh', padding: '48px var(--margin)' }}>
+              <div style={{ border: '2px solid var(--ink)', background: 'var(--paper)', padding: '20px' }}>
+                Cargando página...
+              </div>
+            </main>
+          }
+        >
+          <DynamicPageView
+            page={activeCustomPage}
+            siteContent={siteContent}
+            menuItems={menuItems}
+            events={events}
+            onBackHome={onNavigateHome}
+            onShowToast={showToast}
+          />
+        </Suspense>
       ) : (
         <main id="top">
           {orderedSections
@@ -1357,15 +1449,41 @@ export const PublicSite: React.FC<{
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                          <button
-                            type="button"
-                            className="chip-toggle"
-                            aria-pressed={inAgenda}
-                            onClick={() => toggleAgendaEvent(ev.id)}
-                          >
-                            <span>{inAgenda ? '(En agenda ✓)' : '(Asistir +)'}</span>
-                          </button>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end' }}>
+                          {inAgenda ? (
+                            <>
+                              <button
+                                type="button"
+                                className="chip-toggle"
+                                aria-pressed="true"
+                                onClick={() => toggleAgendaEvent(ev.id)}
+                                title="Quitar de Mi agenda"
+                              >
+                                <span>(Asistiendo ✓)</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ padding: '6px 10px', fontSize: 'var(--t-micro)' }}
+                                onClick={() => setCalendarModalEvent(ev)}
+                                title="Agregar evento a Apple Calendar, Google Calendar u Outlook"
+                              >
+                                <PixelIconSvg name="calendar" size={12} />
+                                <span>Calendario</span>
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              aria-pressed="false"
+                              onClick={() => handleAttendAndExport(ev)}
+                              title="Confirmar asistencia y agregar a tu calendario"
+                            >
+                              <PixelIconSvg name="calendar" size={12} />
+                              <span>(Asistir +)</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1626,12 +1744,6 @@ export const PublicSite: React.FC<{
               <p className="t-small tnum" style={{ marginTop: '12px' }}>
                 {siteContent.footerCopyright}
               </p>
-              <div style={{ marginTop: '16px' }}>
-                <button type="button" className="btn-outline" onClick={onNavigateAdmin}>
-                  <span>Panel de Control CMS</span>
-                  <PixelIconSvg name="arrow-right" />
-                </button>
-              </div>
             </div>
 
             <div className="col-main">
@@ -1861,19 +1973,47 @@ export const PublicSite: React.FC<{
                 )}
                 <button
                   type="button"
+                  className="btn-outline"
+                  onClick={() => setCalendarModalEvent(modalEvent)}
+                >
+                  <PixelIconSvg name="calendar" size={13} />
+                  <span>Agregar a mi Calendario</span>
+                </button>
+                <button
+                  type="button"
                   className="btn-primary"
-                  onClick={() => toggleAgendaEvent(modalEvent.id)}
+                  onClick={() => {
+                    if (savedAgenda.includes(modalEvent.id)) {
+                      toggleAgendaEvent(modalEvent.id);
+                    } else {
+                      handleAttendAndExport(modalEvent);
+                    }
+                  }}
                 >
                   <span>
                     {savedAgenda.includes(modalEvent.id)
-                      ? '(En mi agenda ✓)'
-                      : '(Guardar en mi agenda +)'}
+                      ? '(Asistiendo ✓)'
+                      : '(Asistir + Calendario)'}
                   </span>
                 </button>
               </div>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal Agregar a Calendario (Apple / Google / Outlook / .ics) */}
+      {calendarModalEvent && (
+        <Suspense fallback={null}>
+          <CalendarExportModal
+            event={calendarModalEvent}
+            siteContent={siteContent}
+            isAttending={savedAgenda.includes(calendarModalEvent.id)}
+            onToggleAttending={(id) => toggleAgendaEvent(id)}
+            onClose={() => setCalendarModalEvent(null)}
+            onNotify={showToast}
+          />
+        </Suspense>
       )}
 
       {/* Modal WhatsApp Preview */}

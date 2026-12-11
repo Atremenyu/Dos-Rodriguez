@@ -105,7 +105,7 @@ const MAP_POIS: PoiEntry[] = [
 export const PixelMapSection: React.FC<{
   siteContent: SiteContent;
   onCopy: (text: string, toastMsg: string) => void;
-}> = ({ siteContent, onCopy }) => {
+}> = React.memo(({ siteContent, onCopy }) => {
   const pois = siteContent.mapPois && siteContent.mapPois.length > 0 ? siteContent.mapPois : MAP_POIS;
   const [activeKey, setActiveKey] = useState<string>(pois[0]?.key || 'dosrdz');
   const poi = pois.find((p) => p.key === activeKey) ?? pois[0];
@@ -403,4 +403,4 @@ export const PixelMapSection: React.FC<{
       </div>
     </section>
   );
-};
+});

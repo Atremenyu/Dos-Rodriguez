@@ -1153,6 +1153,7 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    app.use('/assets', express.static(path.join(distDir, 'assets'), { maxAge: '365d', immutable: true }));
     app.use(express.static(distDir, { index: false }));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) {
@@ -1161,6 +1162,7 @@ async function startServer(): Promise<void> {
       }
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(indexFile);
       } else {
         res.status(404).send('Build dist/index.html no encontrado. Ejecuta npm run build.');

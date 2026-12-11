@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { CustomPage, MenuItem, PatioEvent, SiteContent } from '../shared/cmsTypes';
+import { CalendarExportModal } from './CalendarExportModal';
 import {
   CapacityGridSvg,
   CheckerboardBandSvg,
@@ -25,6 +26,8 @@ export const DynamicPageView: React.FC<{
   const [formFeedback, setFormFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null
   );
+  const [attendingIds, setAttendingIds] = useState<string[]>([]);
+  const [calendarEvent, setCalendarEvent] = useState<PatioEvent | null>(null);
 
   async function handleBlockFormSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,7 +64,7 @@ export const DynamicPageView: React.FC<{
       setFContact('');
       setFDate('');
       setFMessage('');
-      onShowToast('(Solicitud registrada en el CMS)');
+      onShowToast('(Solicitud enviada correctamente)');
     } catch (err) {
       setFormFeedback({
         type: 'error',
@@ -99,7 +102,7 @@ export const DynamicPageView: React.FC<{
           <div className="swiss-container">
             <h1 className="t-h1">{page.title}</h1>
             <p className="t-lead" style={{ marginTop: '14px' }}>
-              Esta página aún no tiene bloques configurados en el panel CMS.
+              Esta página aún no tiene contenido disponible por el momento.
             </p>
           </div>
         </section>
@@ -358,7 +361,7 @@ export const DynamicPageView: React.FC<{
                             <CapacityGridSvg booked={ev.booked} capacity={ev.capacity} fillColor={ev.catColor} />
                           </div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end' }}>
                           {ev.ticketUrl && (
                             <a
                               href={ev.ticketUrl}
@@ -370,6 +373,22 @@ export const DynamicPageView: React.FC<{
                               Preventa
                             </a>
                           )}
+                          <button
+                            type="button"
+                            className="chip-toggle"
+                            aria-pressed={attendingIds.includes(ev.id)}
+                            onClick={() => {
+                              setAttendingIds((prev) =>
+                                prev.includes(ev.id) ? prev : [...prev, ev.id]
+                              );
+                              setCalendarEvent(ev);
+                            }}
+                          >
+                            <PixelIconSvg name="calendar" size={12} />
+                            <span>
+                              {attendingIds.includes(ev.id) ? '(Asistiendo ✓)' : '(Asistir +)'}
+                            </span>
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -497,6 +516,17 @@ export const DynamicPageView: React.FC<{
           return null;
         })
       )}
+
+      <CalendarExportModal
+        event={calendarEvent}
+        siteContent={siteContent}
+        isAttending={calendarEvent ? attendingIds.includes(calendarEvent.id) : false}
+        onToggleAttending={(id) =>
+          setAttendingIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+        }
+        onClose={() => setCalendarEvent(null)}
+        onNotify={onShowToast}
+      />
     </main>
   );
 };

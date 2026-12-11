@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { CmsDashboard } from './components/cms/CmsDashboard';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { PublicSite } from './components/PublicSite';
 import type { PublicSiteBootstrap } from './shared/cmsTypes';
 import {
@@ -9,6 +8,10 @@ import {
   DEFAULT_SITE_CONTENT,
 } from './shared/defaultSeedData';
 
+const CmsDashboard = React.lazy(() =>
+  import('./components/cms/CmsDashboard').then((m) => ({ default: m.CmsDashboard }))
+);
+
 type RouteState =
   | { view: 'home' }
   | { view: 'admin' }
@@ -17,7 +20,7 @@ type RouteState =
 function parseLocationRoute(): RouteState {
   if (typeof window === 'undefined') return { view: 'home' };
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/admin') return { view: 'admin' };
+  if (path === '/admin-drz') return { view: 'admin' };
   if (path.startsWith('/p/')) {
     const slug = decodeURIComponent(path.slice(3)).trim();
     if (slug) return { view: 'page', slug };
@@ -67,10 +70,20 @@ export default function App() {
 
   if (route.view === 'admin') {
     return (
-      <CmsDashboard
-        onBackToSite={() => navigate('/', { view: 'home' })}
-        onSiteDataChanged={refreshBootstrap}
-      />
+      <Suspense
+        fallback={
+          <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#EFECE4' }}>
+            <div style={{ border: '2px solid #1D1B1A', background: '#FFFFFF', padding: '20px 28px', fontWeight: 700 }}>
+              Cargando panel administrativo...
+            </div>
+          </div>
+        }
+      >
+        <CmsDashboard
+          onBackToSite={() => navigate('/', { view: 'home' })}
+          onSiteDataChanged={refreshBootstrap}
+        />
+      </Suspense>
     );
   }
 
@@ -83,7 +96,6 @@ export default function App() {
       activePageSlug={route.view === 'page' ? route.slug : null}
       onNavigateHome={() => navigate('/', { view: 'home' })}
       onNavigatePage={(slug) => navigate(`/p/${encodeURIComponent(slug)}`, { view: 'page', slug })}
-      onNavigateAdmin={() => navigate('/admin', { view: 'admin' })}
     />
   );
 }
