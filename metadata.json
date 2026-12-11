@@ -1,0 +1,6 @@
+{
+  "name": "Dos Rodríguez — Burgers & CMS Patio Escobedo",
+  "description": "Sitio web oficial y sistema CMS autoadministrable de Dos Rodríguez Burgers y Patio Escobedo en el Centro de Monterrey, N.L.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
