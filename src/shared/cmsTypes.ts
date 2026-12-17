@@ -81,6 +81,7 @@ export interface SiteContent {
 
 export type MenuCategory = 'burgers' | 'fries' | 'extras' | 'drinks';
 export type MenuSprite = 'classic' | 'gran' | 'bacon' | 'especial' | 'chicken' | 'fries' | 'extra' | 'drink';
+export type MenuCardStyle = 'cream' | 'paper' | 'red' | 'mustard' | 'mint' | 'custom';
 
 export interface MenuItem {
   id: string;
@@ -93,6 +94,8 @@ export interface MenuItem {
   sprite: MenuSprite;
   featuredRed: boolean;
   featuredBadge: string;
+  cardStyle: MenuCardStyle;
+  cardColor: string;
   active: boolean;
   sortOrder: number;
 }
@@ -118,6 +121,7 @@ export interface PatioEvent {
   doorPrice: number | null;
   cover: string;
   ticketUrl: string;
+  bannerUrl: string;
   capacity: number;
   booked: number;
   published: boolean;

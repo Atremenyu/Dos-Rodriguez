@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { CustomPage, MenuItem, PatioEvent, SiteContent } from '../shared/cmsTypes';
+import { getMenuCardAppearance } from '../shared/menuCardTheme';
 import { CalendarExportModal } from './CalendarExportModal';
 import {
   CapacityGridSvg,
@@ -264,34 +265,62 @@ export const DynamicPageView: React.FC<{
                     </div>
                   </div>
                   <div className="menu-grid">
-                    {filtered.map((item) => (
-                      <article key={item.id} className={`menu-card ${item.featuredRed ? 'featured-red' : ''}`}>
-                        <div className="menu-card-top">
-                          <div className="sprite-box">
-                            <FoodSpriteSvg type={item.sprite} />
+                    {filtered.map((item) => {
+                      const appearance = getMenuCardAppearance(item);
+                      return (
+                        <article
+                          key={item.id}
+                          className={appearance.className}
+                          style={appearance.inlineStyle}
+                        >
+                          <div className="menu-card-top">
+                            <div className="sprite-box">
+                              <FoodSpriteSvg type={item.sprite} />
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: '8px',
+                                }}
+                              >
+                                <span className="t-micro">{item.subtitle}</span>
+                                {appearance.showBadge && (
+                                  <span
+                                    className="t-micro"
+                                    style={{
+                                      background: appearance.badgeBg,
+                                      color: appearance.badgeColor,
+                                      padding: '2px 6px',
+                                    }}
+                                  >
+                                    {appearance.badgeText}
+                                  </span>
+                                )}
+                              </div>
+                              <h3 className="t-lead" style={{ fontWeight: 700, marginTop: '4px' }}>
+                                {item.name}
+                              </h3>
+                              <p className="t-small" style={{ marginTop: '6px' }}>
+                                {item.description}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <span className="t-micro">{item.subtitle}</span>
-                            <h3 className="t-lead" style={{ fontWeight: 700, marginTop: '4px' }}>
-                              {item.name}
-                            </h3>
-                            <p className="t-small" style={{ marginTop: '6px' }}>
-                              {item.description}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="menu-card-footer tnum">
-                          <span className="t-small" style={{ fontWeight: 700 }}>
-                            Sencilla ${item.priceSimple} MXN
-                          </span>
-                          {item.pricePapas !== null && (
+                          <div className="menu-card-footer tnum">
                             <span className="t-small" style={{ fontWeight: 700 }}>
-                              + Papas ${item.pricePapas} MXN
+                              Sencilla ${item.priceSimple} MXN
                             </span>
-                          )}
-                        </div>
-                      </article>
-                    ))}
+                            {item.pricePapas !== null && (
+                              <span className="t-small" style={{ fontWeight: 700 }}>
+                                + Papas ${item.pricePapas} MXN
+                              </span>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 </div>
               </section>

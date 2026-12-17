@@ -4,6 +4,7 @@ import type {
   ContactMessage,
   CustomPage,
   EventDiscipline,
+  MenuCardStyle,
   MenuCategory,
   MenuItem,
   MenuSprite,
@@ -13,6 +14,12 @@ import type {
   UserRole,
   UserStatus,
 } from '../../shared/cmsTypes';
+import {
+  MENU_CARD_STYLE_OPTIONS,
+  MENU_CUSTOM_SWATCHES,
+  getMenuCardAppearance,
+  normalizeHexColor,
+} from '../../shared/menuCardTheme';
 import { BitmapTextSvg, FoodSpriteSvg, OfficialEmblemSvg, PixelIconSvg } from '../PixelArt';
 import { PageBuilderEditor } from './PageBuilderEditor';
 
@@ -109,6 +116,7 @@ export const CmsDashboard: React.FC<{
   const [menuCatFilter, setMenuCatFilter] = useState<'all' | MenuCategory>('all');
 
   const [editingEvent, setEditingEvent] = useState<PatioEvent | null>(null);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   const [msgFilter, setMsgFilter] = useState<'all' | MessageStatus>('all');
   const [msgSearch, setMsgSearch] = useState('');
@@ -322,6 +330,65 @@ export const CmsDashboard: React.FC<{
       showToast('(Platillo eliminado)');
       await loadAllPermittedData(token, currentUser.role);
       await onSiteDataChanged();
+    }
+  };
+
+  const optimizeImageFileToDataUrl = async (file: File): Promise<string> => {
+    const rawDataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+      reader.readAsDataURL(file);
+    });
+    if (file.type === 'image/gif') return rawDataUrl;
+
+    return await new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1440;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL('image/webp', 0.88);
+        resolve(out.startsWith('data:image/webp') ? out : canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    });
+  };
+
+  const handleUploadEventBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !token || !editingEvent) return;
+    setUploadingBanner(true);
+    try {
+      const dataUrl = await optimizeImageFileToDataUrl(file);
+      const res = await fetch('/api/admin/media', {
+        method: 'POST',
+        headers: authHeaders(token),
+        body: JSON.stringify({ dataUrl }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (res.ok && data.url) {
+        setEditingEvent((prev) => (prev ? { ...prev, bannerUrl: data.url || '' } : prev));
+        showToast('(Banner del evento subido correctamente)');
+      } else {
+        showToast(data.error || '(No se pudo subir el banner)');
+      }
+    } catch {
+      showToast('(Error procesando la imagen del banner)');
+    } finally {
+      setUploadingBanner(false);
     }
   };
 
@@ -1702,6 +1769,8 @@ export const CmsDashboard: React.FC<{
                       sprite: 'classic',
                       featuredRed: false,
                       featuredBadge: 'DESTACADA',
+                      cardStyle: 'cream',
+                      cardColor: '',
                       active: true,
                       sortOrder: menuList.length + 1,
                     })
@@ -1883,11 +1952,11 @@ export const CmsDashboard: React.FC<{
                       />
                     </div>
                     <div className="field-group">
-                      <label className="t-micro">Etiqueta Destacada (ej. #1 EN VENTAS)</label>
+                      <label className="t-micro">Etiqueta / Insignia (ej. #1 EN VENTAS)</label>
                       <input
                         type="text"
                         className="swiss-input"
-                        placeholder="DESTACADA"
+                        placeholder="DESTACADA (vacío para ocultar)"
                         value={editingMenuItem.featuredBadge}
                         onChange={(e) =>
                           setEditingMenuItem({
@@ -1897,20 +1966,218 @@ export const CmsDashboard: React.FC<{
                         }
                       />
                     </div>
+
+                    <div className="field-group full">
+                      <label className="t-micro">Color de Fondo / Estilo de Tarjeta del Producto</label>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                          gap: '8px',
+                          marginTop: '4px',
+                        }}
+                      >
+                        {MENU_CARD_STYLE_OPTIONS.map((opt) => {
+                          const currentStyle =
+                            editingMenuItem.cardStyle ||
+                            (editingMenuItem.featuredRed ? 'red' : 'cream');
+                          const isSelected = currentStyle === opt.value;
+                          const previewHex =
+                            opt.value === 'custom'
+                              ? normalizeHexColor(editingMenuItem.cardColor, '#2370E8')
+                              : opt.swatch;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() =>
+                                setEditingMenuItem({
+                                  ...editingMenuItem,
+                                  cardStyle: opt.value,
+                                  featuredRed: opt.value === 'red',
+                                  cardColor:
+                                    opt.value === 'custom'
+                                      ? normalizeHexColor(editingMenuItem.cardColor, '#D4322B')
+                                      : '',
+                                })
+                              }
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px',
+                                padding: '9px 10px',
+                                border: isSelected ? '3px solid var(--ink)' : '1px solid var(--ink)',
+                                backgroundColor: isSelected ? 'var(--cream)' : 'var(--paper)',
+                                color: 'var(--ink)',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: '22px',
+                                  height: '22px',
+                                  backgroundColor: previewHex,
+                                  border: '2px solid var(--ink)',
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <div style={{ minWidth: 0 }}>
+                                <div className="t-small" style={{ fontWeight: 700, lineHeight: 1.1 }}>
+                                  {opt.label}
+                                </div>
+                                <div style={{ fontSize: '11px', opacity: 0.78 }}>{opt.desc}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {(editingMenuItem.cardStyle || (editingMenuItem.featuredRed ? 'red' : 'cream')) ===
+                        'custom' && (
+                        <div
+                          style={{
+                            marginTop: '10px',
+                            padding: '12px',
+                            border: '2px solid var(--ink)',
+                            background: 'var(--cream)',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: '12px',
+                          }}
+                        >
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <span className="t-micro">Selector:</span>
+                            <input
+                              type="color"
+                              value={normalizeHexColor(editingMenuItem.cardColor, '#D4322B')}
+                              onChange={(e) =>
+                                setEditingMenuItem({
+                                  ...editingMenuItem,
+                                  cardStyle: 'custom',
+                                  featuredRed: false,
+                                  cardColor: e.target.value.toUpperCase(),
+                                })
+                              }
+                              style={{
+                                width: '42px',
+                                height: '34px',
+                                border: '2px solid var(--ink)',
+                                padding: '2px',
+                                background: 'var(--paper)',
+                                cursor: 'pointer',
+                              }}
+                            />
+                          </label>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <span className="t-micro">HEX:</span>
+                            <input
+                              type="text"
+                              className="swiss-input tnum"
+                              style={{ width: '110px', padding: '6px 8px' }}
+                              maxLength={7}
+                              placeholder="#D4322B"
+                              value={editingMenuItem.cardColor || '#D4322B'}
+                              onChange={(e) =>
+                                setEditingMenuItem({
+                                  ...editingMenuItem,
+                                  cardStyle: 'custom',
+                                  featuredRed: false,
+                                  cardColor: e.target.value.toUpperCase(),
+                                })
+                              }
+                            />
+                          </label>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span className="t-micro">Paleta:</span>
+                            {MENU_CUSTOM_SWATCHES.map((hex) => (
+                              <button
+                                key={hex}
+                                type="button"
+                                title={hex}
+                                aria-label={`Elegir color ${hex}`}
+                                onClick={() =>
+                                  setEditingMenuItem({
+                                    ...editingMenuItem,
+                                    cardStyle: 'custom',
+                                    featuredRed: false,
+                                    cardColor: hex,
+                                  })
+                                }
+                                style={{
+                                  width: '22px',
+                                  height: '22px',
+                                  backgroundColor: hex,
+                                  border:
+                                    normalizeHexColor(editingMenuItem.cardColor, '') === hex
+                                      ? '3px solid var(--ink)'
+                                      : '1px solid var(--ink)',
+                                  cursor: 'pointer',
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {(() => {
+                        const preview = getMenuCardAppearance(editingMenuItem);
+                        return (
+                          <div style={{ marginTop: '10px' }}>
+                            <div className="t-micro" style={{ marginBottom: '4px' }}>
+                              Vista previa de tarjeta en el menú:
+                            </div>
+                            <div
+                              className={preview.className}
+                              style={{
+                                ...(preview.inlineStyle || {}),
+                                border: '2px solid var(--ink)',
+                                padding: '12px 14px',
+                                maxWidth: '460px',
+                              }}
+                            >
+                              <div className="menu-card-top" style={{ alignItems: 'center' }}>
+                                <div className="sprite-box" style={{ width: '58px', height: '58px' }}>
+                                  <FoodSpriteSvg type={editingMenuItem.sprite} size={46} />
+                                </div>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                    }}
+                                  >
+                                    <span className="t-micro">
+                                      {editingMenuItem.subtitle || 'Subtítulo del platillo'}
+                                    </span>
+                                    {preview.showBadge && (
+                                      <span
+                                        className="t-micro"
+                                        style={{
+                                          background: preview.badgeBg,
+                                          color: preview.badgeColor,
+                                          padding: '2px 6px',
+                                        }}
+                                      >
+                                        {preview.badgeText}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="t-lead" style={{ fontWeight: 700, marginTop: '2px' }}>
+                                    {editingMenuItem.name || 'NOMBRE DEL PLATILLO'}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
                     <div className="field-group full" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '18px', alignItems: 'center' }}>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                        <input
-                          type="checkbox"
-                          checked={editingMenuItem.featuredRed}
-                          onChange={(e) =>
-                            setEditingMenuItem({
-                              ...editingMenuItem,
-                              featuredRed: e.target.checked,
-                            })
-                          }
-                        />
-                        <span className="t-small">Destacar en tarjeta roja</span>
-                      </label>
                       <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         <input
                           type="checkbox"
@@ -1938,6 +2205,7 @@ export const CmsDashboard: React.FC<{
                     <tr>
                       <th>Sprite</th>
                       <th>Platillo</th>
+                      <th>Estilo</th>
                       <th>Categoría</th>
                       <th>Sencilla</th>
                       <th>+ Papas</th>
@@ -1946,27 +2214,48 @@ export const CmsDashboard: React.FC<{
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredMenuList.map((item) => (
+                    {filteredMenuList.map((item) => {
+                      const appearance = getMenuCardAppearance(item);
+                      const styleLabel =
+                        MENU_CARD_STYLE_OPTIONS.find((o) => o.value === appearance.style)?.label ||
+                        appearance.style;
+                      return (
                       <tr key={item.id}>
                         <td style={{ width: '52px' }}>
                           <FoodSpriteSvg type={item.sprite} size={36} />
                         </td>
                         <td>
                           <strong>{item.name}</strong>
-                          {item.featuredRed && (
+                          {appearance.showBadge && (
                             <span
                               style={{
                                 marginLeft: '8px',
-                                background: 'var(--red)',
-                                color: 'var(--paper)',
+                                background: appearance.badgeBg,
+                                color: appearance.badgeColor,
                                 padding: '1px 5px',
                                 fontSize: '10px',
                               }}
                             >
-                              {item.featuredBadge || 'DESTACADA'}
+                              {appearance.badgeText}
                             </span>
                           )}
                           <div style={{ fontSize: '12px', opacity: 0.75 }}>{item.subtitle}</div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <span
+                              style={{
+                                width: '14px',
+                                height: '14px',
+                                backgroundColor: appearance.swatchColor,
+                                border: '1px solid var(--ink)',
+                                display: 'inline-block',
+                              }}
+                            />
+                            <span className="t-micro">
+                              {appearance.style === 'custom' ? appearance.swatchColor : styleLabel}
+                            </span>
+                          </span>
                         </td>
                         <td style={{ textTransform: 'uppercase' }}>{item.category}</td>
                         <td>${item.priceSimple}</td>
@@ -2019,7 +2308,8 @@ export const CmsDashboard: React.FC<{
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -2059,6 +2349,7 @@ export const CmsDashboard: React.FC<{
                       doorPrice: 120,
                       cover: '',
                       ticketUrl: '',
+                      bannerUrl: '',
                       capacity: 110,
                       booked: 0,
                       published: true,
@@ -2346,6 +2637,92 @@ export const CmsDashboard: React.FC<{
                         />
                       </div>
                     </div>
+                    <div
+                      className="field-group full"
+                      style={{
+                        border: '2px solid var(--ink)',
+                        background: 'var(--cream)',
+                        padding: '14px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                        <div>
+                          <span className="t-micro" style={{ display: 'block' }}>
+                            BANNER / PÓSTER DEL EVENTO (VITRINA CON FOCOS)
+                          </span>
+                          <span className="t-small" style={{ opacity: 0.8 }}>
+                            Se muestra en la vitrina iluminada. Formato vertical 9:16 recomendado (ej. 1080×1920 px).
+                          </span>
+                        </div>
+                        {editingEvent.bannerUrl && (
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            style={{ padding: '4px 10px', fontSize: 'var(--t-micro)' }}
+                            onClick={() => setEditingEvent({ ...editingEvent, bannerUrl: '' })}
+                          >
+                            Quitar banner
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
+                        <label
+                          className="btn-primary"
+                          style={{
+                            cursor: uploadingBanner ? 'wait' : 'pointer',
+                            opacity: uploadingBanner ? 0.7 : 1,
+                          }}
+                        >
+                          <span>{uploadingBanner ? 'Subiendo banner...' : 'Subir Imagen (JPG / PNG / WebP)'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            onChange={handleUploadEventBanner}
+                            disabled={uploadingBanner}
+                            style={{ display: 'none' }}
+                          />
+                        </label>
+
+                        <div style={{ flex: '1 1 240px' }}>
+                          <input
+                            type="text"
+                            className="swiss-input"
+                            placeholder="O pega URL directa del póster (https://... o /assets/...)"
+                            value={editingEvent.bannerUrl || ''}
+                            onChange={(e) =>
+                              setEditingEvent({ ...editingEvent, bannerUrl: e.target.value })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      {editingEvent.bannerUrl && (
+                        <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                          <div
+                            style={{
+                              width: '90px',
+                              border: '4px solid var(--ink)',
+                              background: 'var(--ink)',
+                              padding: '4px',
+                            }}
+                          >
+                            <img
+                              src={editingEvent.bannerUrl}
+                              alt={editingEvent.title || 'Vista previa del banner'}
+                              style={{ width: '100%', aspectRatio: '9 / 16', objectFit: 'cover', display: 'block' }}
+                            />
+                          </div>
+                          <div className="t-small">
+                            <strong>Vista previa cargada</strong>
+                            <div style={{ fontSize: '12px', opacity: 0.75, wordBreak: 'break-all' }}>
+                              {editingEvent.bannerUrl}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="field-group full">
                       <label className="t-micro">Descripción del Evento</label>
                       <textarea
@@ -2406,9 +2783,27 @@ export const CmsDashboard: React.FC<{
                           </span>
                         </td>
                         <td>
-                          <strong>{ev.title}</strong>
-                          <div style={{ fontSize: '12px', opacity: 0.8 }}>
-                            {ev.organizer ? `Organiza: ${ev.organizer}` : 'Patio Escobedo'} · {ev.stage || 'Patio Central'}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            {ev.bannerUrl && (
+                              <img
+                                src={ev.bannerUrl}
+                                alt=""
+                                style={{
+                                  width: '36px',
+                                  height: '46px',
+                                  objectFit: 'cover',
+                                  border: '1px solid var(--ink)',
+                                  flexShrink: 0,
+                                }}
+                              />
+                            )}
+                            <div>
+                              <strong>{ev.title}</strong>
+                              <div style={{ fontSize: '12px', opacity: 0.8 }}>
+                                {ev.organizer ? `Organiza: ${ev.organizer}` : 'Patio Escobedo'} · {ev.stage || 'Patio Central'}
+                                {ev.bannerUrl ? ' · Banner listo' : ''}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td>

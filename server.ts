@@ -14,6 +14,7 @@ import type {
   HomeSectionConfig,
   HomeSectionKey,
   MapPoiConfig,
+  MenuCardStyle,
   MenuCategory,
   MenuItem,
   MenuSprite,
@@ -36,6 +37,7 @@ interface AuthenticatedRequest extends Request {
 const VALID_ROLES: UserRole[] = ['admin', 'editor', 'events_manager', 'inbox_viewer'];
 const VALID_USER_STATUSES: UserStatus[] = ['active', 'disabled'];
 const VALID_MENU_CATEGORIES: MenuCategory[] = ['burgers', 'fries', 'extras', 'drinks'];
+const VALID_MENU_CARD_STYLES: MenuCardStyle[] = ['cream', 'paper', 'red', 'mustard', 'mint', 'custom'];
 const VALID_SPRITES: MenuSprite[] = [
   'classic',
   'gran',
@@ -147,7 +149,7 @@ async function startServer(): Promise<void> {
 
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '6mb' }));
 
   /* --------------------------------------------------------------------------
      HEALTHCHECK (RAILWAY)
@@ -194,6 +196,29 @@ async function startServer(): Promise<void> {
     } catch (err) {
       console.error('Error loading public page:', err);
       res.status(500).json({ error: 'Error al obtener la página.' });
+    }
+  });
+
+  app.get('/api/media/:id', async (req, res) => {
+    try {
+      const id = cleanStr(req.params.id, 100);
+      if (!/^[a-zA-Z0-9._-]+$/.test(id)) {
+        res.status(400).send('Invalid media ID');
+        return;
+      }
+      const asset = await cmsDb.getMediaAsset(id);
+      if (!asset) {
+        res.status(404).send('Media not found');
+        return;
+      }
+      const buf = Buffer.from(asset.dataBase64, 'base64');
+      res.setHeader('Content-Type', asset.mimeType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(buf);
+    } catch (err) {
+      console.error('Media serve error:', err);
+      res.status(500).send('Error al servir imagen');
     }
   });
 
@@ -577,6 +602,19 @@ async function startServer(): Promise<void> {
             ? null
             : Math.max(0, Math.min(100000, Math.round(Number(b.pricePapas) || 0)));
 
+        const cardStyle: MenuCardStyle = VALID_MENU_CARD_STYLES.includes(b.cardStyle as MenuCardStyle)
+          ? (b.cardStyle as MenuCardStyle)
+          : b.featuredRed
+            ? 'red'
+            : 'cream';
+        const rawColor = cleanStr(b.cardColor, 20);
+        const cardColor =
+          cardStyle === 'custom'
+            ? /^#[0-9a-fA-F]{6}$/.test(rawColor)
+              ? rawColor.toUpperCase()
+              : '#D4322B'
+            : '';
+
         const item: MenuItem = {
           id: cleanStr(b.id, 80) || `item-${slugify(name)}-${crypto.randomUUID().slice(0, 6)}`,
           category,
@@ -586,8 +624,10 @@ async function startServer(): Promise<void> {
           priceSimple,
           pricePapas: pricePapasRaw,
           sprite,
-          featuredRed: Boolean(b.featuredRed),
+          featuredRed: cardStyle === 'red' || Boolean(b.featuredRed),
           featuredBadge: cleanStr(b.featuredBadge, 30),
+          cardStyle,
+          cardColor,
           active: b.active !== false,
           sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
         };
@@ -625,6 +665,18 @@ async function startServer(): Promise<void> {
           b.pricePapas === null || b.pricePapas === '' || b.pricePapas === undefined
             ? null
             : Math.max(0, Math.min(100000, Math.round(Number(b.pricePapas) || 0)));
+        const cardStyle: MenuCardStyle = VALID_MENU_CARD_STYLES.includes(b.cardStyle as MenuCardStyle)
+          ? (b.cardStyle as MenuCardStyle)
+          : b.featuredRed
+            ? 'red'
+            : 'cream';
+        const rawColor = cleanStr(b.cardColor, 20);
+        const cardColor =
+          cardStyle === 'custom'
+            ? /^#[0-9a-fA-F]{6}$/.test(rawColor)
+              ? rawColor.toUpperCase()
+              : '#D4322B'
+            : '';
 
         const saved = await cmsDb.upsertMenuItem({
           id,
@@ -635,8 +687,10 @@ async function startServer(): Promise<void> {
           priceSimple,
           pricePapas: pricePapasRaw,
           sprite,
-          featuredRed: Boolean(b.featuredRed),
+          featuredRed: cardStyle === 'red' || Boolean(b.featuredRed),
           featuredBadge: cleanStr(b.featuredBadge, 30),
+          cardStyle,
+          cardColor,
           active: b.active !== false,
           sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
         });
@@ -712,12 +766,55 @@ async function startServer(): Promise<void> {
       doorPrice,
       cover,
       ticketUrl: sanitizeSafeUrl(b.ticketUrl),
+      bannerUrl: sanitizeSafeUrl(b.bannerUrl),
       capacity: Math.max(1, Math.min(5000, Math.round(Number(b.capacity) || 100))),
       booked: Math.max(0, Math.min(5000, Math.round(Number(b.booked) || 0))),
       published: b.published !== false,
       sortOrder: Math.max(0, Math.min(9999, Math.round(Number(b.sortOrder) || 0))),
     };
   }
+
+  const ALLOWED_MEDIA_MIMES: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  };
+
+  app.post(
+    '/api/admin/media',
+    requireAuth,
+    requireRole(['admin', 'events_manager', 'editor']),
+    async (req, res) => {
+      try {
+        const b = (req.body ?? {}) as Record<string, unknown>;
+        const dataUrl = typeof b.dataUrl === 'string' ? b.dataUrl.trim() : '';
+        const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+        if (!match) {
+          res.status(400).json({
+            error: 'Formato de imagen inválido. Usa JPG, PNG, WebP o GIF.',
+          });
+          return;
+        }
+        const mime = match[1];
+        const base64 = match[2];
+        const decodedBytes = Math.floor((base64.length * 3) / 4);
+        if (decodedBytes > 3_500_000) {
+          res.status(400).json({
+            error: 'La imagen supera el límite de 3.5 MB después de optimizar.',
+          });
+          return;
+        }
+        const ext = ALLOWED_MEDIA_MIMES[mime] || 'webp';
+        const id = `banner-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
+        await cmsDb.saveMediaAsset(id, mime, base64);
+        res.status(201).json({ url: `/api/media/${id}`, id });
+      } catch (err) {
+        console.error('Upload media error:', err);
+        res.status(500).json({ error: 'No se pudo subir el banner del evento.' });
+      }
+    }
+  );
 
   app.get(
     '/api/admin/events',

@@ -22,10 +22,10 @@ const MAP_POIS: PoiEntry[] = [
     badge: '(Local)',
     tag: '(RESTAURANTE · UBICADO EN PATIO ESCOBEDO)',
     title: '01. Dos Rodríguez (en Patio Escobedo)',
-    desc: 'Restaurante independiente de burgers de Top Sirloin recién molida ubicado dentro de Patio Escobedo (Mariano Escobedo 728-Norte). Abierto al público general y con servicio de comida durante los eventos del foro.',
-    meta: 'ESCOBEDO 728-NTE · TEL/WA: +52 81 3128 3197',
-    x: 256,
-    y: 156,
+    desc: 'Restaurante independiente de burgers de Top Sirloin recién molida ubicado dentro de Patio Escobedo (Mariano Escobedo 728-Norte, acera poniente entre Gral. Carlos Salazar y Jerónimo Treviño).',
+    meta: 'ESCOBEDO 728-NTE (ENTRE SALAZAR Y TREVIÑO) · TEL/WA: +52 81 3128 3197',
+    x: 240,
+    y: 166,
     color: '#D4322B',
   },
   {
@@ -34,71 +34,95 @@ const MAP_POIS: PoiEntry[] = [
     badge: '(Cultura)',
     tag: '(ESPACIO CULTURAL & MERCADITO · 4 MIN A PIE)',
     title: '02. Plaza del Chorro & Mercado Del Chorro',
-    desc: 'Punto histórico del Centro sobre Isaac Garza y Dr. José Ma. Coss. Sede del Mercado Del Chorro con bazar de arte, diseño independiente, vinilos y gastronomía local.',
-    meta: 'ISAAC GARZA & COSS · BAZAR CULTURAL Y ÁREA VERDE',
-    x: 446,
-    y: 238,
+    desc: 'Plaza histórica del Centro delimitada por Jerónimo Treviño (norte), Isaac Garza (sur), Arista/Zuazua (poniente) y Dr. José Ma. Coss (oriente). Sede del Mercado Del Chorro.',
+    meta: 'TREVIÑO · ISAAC GARZA · ARISTA · DR. COSS',
+    x: 408,
+    y: 220,
     color: '#2BA676',
   },
   {
     key: 'ambr',
     label: '03 / Café Ambr (Isaac Garza 735-Ote)',
     badge: '(Café)',
-    tag: '(CAFÉ DE ESPECIALIDAD · A 1 CUADRA)',
+    tag: '(CAFÉ DE ESPECIALIDAD · ISAAC GARZA OTE.)',
     title: '03. Café Ambr (Isaac Garza 735-Ote)',
-    desc: 'Cafetería independiente y punto de encuentro creativo sobre Isaac Garza, entre Escobedo y Zaragoza. Ideal para antes de las lecturas o conciertos.',
-    meta: 'ISAAC GARZA 735-OTE · ENTRE ESCOBEDO Y ZARAGOZA',
-    x: 288,
-    y: 232,
+    desc: 'Cafetería independiente y galería sobre Isaac Garza #735-Ote, entre Zaragoza y Zuazua / cerca de Dr. Coss, a unos pasos de la Plaza del Chorro.',
+    meta: 'ISAAC GARZA 735-OTE · ENTRE ZUAZUA Y DR. COSS',
+    x: 378,
+    y: 246,
     color: '#E89D3C',
   },
   {
     key: 'radical',
-    label: '04 / Radical Espacio Cultural (Salazar)',
+    label: '04 / Radical Espacio Cultural (Salazar 1345)',
     badge: '(Galería)',
-    tag: '(GALERÍA & ESCENA INDEPENDIENTE · CORREDOR SALAZAR)',
+    tag: '(GALERÍA & ESCENA INDEPENDIENTE · CORREDOR SALAZAR OTE.)',
     title: '04. Radical Espacio Cultural',
-    desc: 'Espacio autogestivo de arte contemporáneo, talleres, exposiciones y música experimental sobre Calle Gral. Carlos Salazar Ote., siguiendo el corredor hacia el oriente.',
-    meta: 'CALLE GRAL. CARLOS SALAZAR OTE. 1345 · CENTRO MTY',
-    x: 432,
-    y: 118,
+    desc: 'Espacio autogestivo de arte contemporáneo, talleres y fotografía sobre Calle Gral. Carlos Salazar Ote. #1345, siguiendo hacia el oriente rumbo a Félix U. Gómez.',
+    meta: 'GRAL. CARLOS SALAZAR OTE. 1345 · RUMBO A FÉLIX U. GÓMEZ',
+    x: 468,
+    y: 138,
     color: '#8E6CEF',
   },
   {
     key: 'casacultura',
-    label: '05 / Casa de la Cultura NL (Corredor)',
+    label: '05 / Casa de la Cultura NL (Av. Colón 400)',
     badge: '(Arte)',
-    tag: '(RECINTO CULTURAL · CORREDOR ESCOBEDO-ZARAGOZA)',
+    tag: '(RECINTO CULTURAL CONARTE · AV. COLÓN)',
     title: '05. Casa de la Cultura de Nuevo León (CONARTE)',
-    desc: 'Antigua estación de ferrocarril convertida en centro de exposiciones, cineclub, teatro y literatura subiendo por el corredor Mariano Escobedo / Zaragoza.',
-    meta: 'AV. COLÓN 400 OTE · CONEXIÓN DIRECTA POR ESCOBEDO NTE',
-    x: 256,
-    y: 26,
+    desc: 'Antigua Estación del Golfo convertida en centro cultural, cineclub y museo en Av. Cristóbal Colón #400 Ote., justo entre Emilio Carranza y Mariano Escobedo.',
+    meta: 'AV. CRISTÓBAL COLÓN 400 OTE · ENTRE CARRANZA Y ESCOBEDO',
+    x: 223,
+    y: 22,
     color: '#2370E8',
   },
   {
     key: 'alameda',
     label: '06 / Alameda Monterrey & Metro L2',
     badge: '(Parque)',
-    tag: '(PARQUE HISTÓRICO & METRO L2 · CORREDOR CENTRO)',
-    title: '06. Alameda Monterrey & Estación Metro Alameda',
-    desc: 'Corredor peatonal y parque emblemático del Centro de Monterrey conectado por Av. Benito Juárez, Treviño e Isaac Garza con acceso directo a Línea 2 del Metro.',
-    meta: 'AV. BENITO JUÁREZ / PINO SUÁREZ · METRO LÍNEA 2',
-    x: 34,
-    y: 196,
+    tag: '(PARQUE HISTÓRICO & METRO L2 · PINO SUÁREZ)',
+    title: '06. Alameda Mariano Escobedo & Metro Alameda',
+    desc: 'Parque emblemático del Centro rodeado por Pino Suárez (oriente), Aramberri (norte), Washington (sur) y Villagrán (poniente), al suroeste del cuadrante con acceso directo a Metro L2.',
+    meta: 'AV. PINO SUÁREZ · ARAMBERRI Y WASHINGTON · METRO L2',
+    x: 26,
+    y: 282,
     color: '#2BA676',
   },
   {
-    key: 'vecinos',
-    label: '07 / Ref: Hotel Washington / Hacienda / Doña Mary',
+    key: 'washington',
+    label: '07 / Ref: Hotel Washington (Galeana 803)',
     badge: '(Guía)',
-    tag: '(REFERENCIAS INMEDIATAS EN EL MAPA)',
-    title: '07. Hotel Washington, Hotel Hacienda MTY y Doña Mary Piña',
-    desc: 'Referencias exactas de cuadra: Hotel Washington (Salazar y Galeana), Hotel Hacienda Monterrey (Salazar y Zaragoza), La Casa de Doña Mary Piña (Escobedo e Isaac Garza) y parque vecinal Galeana-Carranza.',
-    meta: 'CUADRANTE CARLOS SALAZAR · TREVIÑO · ISAAC GARZA',
-    x: 332,
-    y: 132,
+    tag: '(REFERENCIA DE CUADRA · GALEANA Y SALAZAR)',
+    title: '07. Hotel Washington (Galeana #803 Nte)',
+    desc: 'Punto de referencia en la esquina de H. Galeana Nte. #803 y Gral. Carlos Salazar (cuadra 800, hacia Arteaga), dos cuadras al poniente de Escobedo.',
+    meta: 'HERMENEGILDO GALEANA NTE 803 · ESQ. CARLOS SALAZAR',
+    x: 144,
+    y: 124,
     color: '#1D1B1A',
+  },
+  {
+    key: 'hacienda',
+    label: '08 / Ref: Hotel Hacienda MTY (Salazar 620)',
+    badge: '(Guía)',
+    tag: '(REFERENCIA DE CUADRA · SALAZAR OTE.)',
+    title: '08. Hotel Hacienda Monterrey (Salazar #620 Ote)',
+    desc: 'Referencia sobre Gral. Carlos Salazar Ote. #620, entre Ignacio Zaragoza y Juan Zuazua, siguiendo dos cuadras hacia el oriente desde Patio Escobedo.',
+    meta: 'GRAL. CARLOS SALAZAR OTE 620 · ENTRE ZARAGOZA Y ZUAZUA',
+    x: 338,
+    y: 134,
+    color: '#1D1B1A',
+  },
+  {
+    key: 'marypina',
+    label: '09 / Ref: La Casa de Doña Mary Piña (Escobedo 625)',
+    badge: '(Guía)',
+    tag: '(REFERENCIA DE CUADRA · ESCOBEDO Y TREVIÑO)',
+    title: '09. La Casa de Doña Mary Piña (Escobedo #625)',
+    desc: 'Referencia vecina sobre Av. Mariano Escobedo #625 Nte (acera oriente), una cuadra al sur entre Jerónimo Treviño e Isaac Garza.',
+    meta: 'AV. MARIANO ESCOBEDO 625 NTE · ENTRE TREVIÑO E ISAAC GARZA',
+    x: 262,
+    y: 216,
+    color: '#E89D3C',
   },
 ];
 
@@ -191,7 +215,7 @@ export const PixelMapSection: React.FC<{
               }}
             >
               <span className="t-micro tnum">
-                PLANO PIXEL · ESCOBEDO · SALAZAR · TREVIÑO · ISAAC GARZA
+                PLANO PIXEL · COLÓN → SALAZAR → TREVIÑO → ISAAC GARZA
               </span>
               <span className="t-micro tnum">TOCA UN PIN O REFERENCIA</span>
             </div>
@@ -205,154 +229,252 @@ export const PixelMapSection: React.FC<{
                 role="img"
                 aria-label="Mapa pixel art de Dos Rodríguez en Mariano Escobedo 728-Norte, Centro, Monterrey"
               >
+                {/* Fondo vial */}
                 <rect x="0" y="0" width="500" height="320" fill="#B8C0C8" />
-                <rect x="42" y="38" width="84" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="138" y="38" width="54" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="204" y="38" width="46" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="262" y="38" width="62" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="336" y="38" width="66" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="414" y="38" width="76" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
 
-                <rect x="42" y="76" width="84" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="138" y="76" width="54" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="204" y="76" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="262" y="76" width="62" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="336" y="76" width="66" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="414" y="76" width="76" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="142" y="94" width="12" height="10" fill="#8E6CEF" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="156" y="102" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  Hotel Washington
-                </text>
+                {/* Manzanas Fila 1: Colón (y=32) a Madero (y=56) */}
+                <rect x="38" y="32" width="46" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="32" width="42" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="32" width="44" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="200" y="32" width="46" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="258" y="32" width="46" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="314" y="32" width="50" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="374" y="32" width="58" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="442" y="32" width="48" height="24" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
 
-                <rect x="42" y="124" width="84" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="138" y="124" width="54" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="204" y="124" width="46" height="46" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1.5" />
-                <rect x="234" y="144" width="14" height="18" fill="#D4322B" stroke="#1D1B1A" strokeWidth="1.5" />
-                <rect x="262" y="124" width="62" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="336" y="124" width="66" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="340" y="128" width="12" height="10" fill="#8E6CEF" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="354" y="136" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  Hotel Hacienda
-                </text>
-                <rect x="414" y="124" width="76" height="46" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="418" y="142" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#8E6CEF">
-                  Radical Espacio
-                </text>
-                <text x="418" y="150" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
-                  Cultural (Salazar)
+                {/* Casa de la Cultura NL (Av. Colón #400 Ote, entre Carranza y Escobedo, lado norte) */}
+                <rect x="200" y="4" width="46" height="17" fill="#2370E8" stroke="#1D1B1A" strokeWidth="1.5" />
+                <text x="203" y="15" fontFamily="Inter Tight, sans-serif" fontSize="5.5" fontWeight="800" fill="#FFFFFF">
+                  CASA CULTURA
                 </text>
 
-                <rect x="42" y="186" width="84" height="50" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="138" y="186" width="54" height="50" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="204" y="186" width="18" height="50" fill="#2BA676" stroke="#1D1B1A" strokeWidth="1.5" />
-                <rect x="225" y="186" width="25" height="50" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="240" y="218" width="8" height="8" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="205" y="232" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                {/* Manzanas Fila 2: Madero (y=66) a Arteaga (y=94) */}
+                <rect x="38" y="66" width="46" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="66" width="42" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="66" width="44" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="200" y="66" width="46" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="258" y="66" width="46" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="314" y="66" width="50" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="374" y="66" width="58" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="442" y="66" width="48" height="28" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Manzanas Fila 3: Arteaga (y=104) a Carlos Salazar (y=136) */}
+                <rect x="38" y="104" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="104" width="42" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="104" width="44" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="200" y="104" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="258" y="104" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="314" y="104" width="50" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="374" y="104" width="58" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="442" y="104" width="48" height="32" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Hotel Washington (Galeana #803 Nte esq. Carlos Salazar) */}
+                <rect x="146" y="118" width="12" height="16" fill="#1D1B1A" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="148" y="115" fontFamily="Inter Tight, sans-serif" fontSize="5.5" fontWeight="700" fill="#1D1B1A">
+                  H. Washington
+                </text>
+
+                {/* Hotel Hacienda MTY (Carlos Salazar #620 Ote, entre Zaragoza y Zuazua) */}
+                <rect x="328" y="124" width="20" height="12" fill="#1D1B1A" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="316" y="120" fontFamily="Inter Tight, sans-serif" fontSize="5.5" fontWeight="700" fill="#1D1B1A">
+                  H. Hacienda
+                </text>
+
+                {/* Manzanas Fila 4: Carlos Salazar (y=146) a Jerónimo Treviño (y=188) — Cuadra 700 */}
+                <rect x="38" y="146" width="46" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="146" width="42" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="146" width="44" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                {/* Manzana Carranza–Escobedo donde está Dos Rodríguez (#728 Nte acera poniente) */}
+                <rect x="200" y="146" width="46" height="42" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1.5" />
+                <rect x="230" y="158" width="15" height="18" fill="#D4322B" stroke="#1D1B1A" strokeWidth="1.5" />
+                <rect x="258" y="146" width="46" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="314" y="146" width="50" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="374" y="146" width="58" height="42" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                {/* Corredor Radical Espacio Cultural (Carlos Salazar #1345 Ote hacia Félix U. Gómez) */}
+                <rect x="442" y="146" width="48" height="42" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="445" y="159" fontFamily="Inter Tight, sans-serif" fontSize="5.8" fontWeight="800" fill="#8E6CEF">
+                  Radical
+                </text>
+                <text x="445" y="167" fontFamily="Inter Tight, sans-serif" fontSize="5.2" fontWeight="700" fill="#1D1B1A">
+                  Salazar 1345 →
+                </text>
+
+                {/* Manzanas Fila 5: Jerónimo Treviño (y=198) a Isaac Garza (y=244) — Cuadra 600 */}
+                <rect x="38" y="198" width="46" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="198" width="42" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="198" width="44" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="200" y="198" width="46" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Manzana Escobedo–Zaragoza: La Casa de Doña Mary Piña (Escobedo #625 acera oriente) */}
+                <rect x="258" y="198" width="46" height="46" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="258" y="210" width="10" height="12" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="260" y="232" fontFamily="Inter Tight, sans-serif" fontSize="5.5" fontWeight="700" fill="#1D1B1A">
                   Doña Mary Piña
                 </text>
 
-                <rect x="262" y="186" width="62" height="50" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="282" y="222" width="12" height="10" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="266" y="218" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  Café Ambr
+                <rect x="314" y="198" width="50" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Plaza del Chorro (entre Treviño, Isaac Garza, Arista/Zuazua y Dr. Coss) */}
+                <rect x="374" y="198" width="58" height="46" fill="#2BA676" stroke="#1D1B1A" strokeWidth="2" />
+                <line x1="374" y1="198" x2="432" y2="244" stroke="#1D1B1A" strokeWidth="1" strokeDasharray="2,2" />
+                <line x1="432" y1="198" x2="374" y2="244" stroke="#1D1B1A" strokeWidth="1" strokeDasharray="2,2" />
+                <rect x="392" y="214" width="22" height="12" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="377" y="241" fontFamily="Inter Tight, sans-serif" fontSize="5.5" fontWeight="800" fill="#FFFFFF">
+                  PLAZA CHORRO
                 </text>
 
-                <rect x="336" y="186" width="66" height="50" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="442" y="198" width="48" height="46" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
 
-                <rect x="414" y="186" width="76" height="68" fill="#2BA676" stroke="#1D1B1A" strokeWidth="2" />
-                <line x1="414" y1="186" x2="490" y2="254" stroke="#1D1B1A" strokeWidth="1" strokeDasharray="2,2" />
-                <line x1="490" y1="186" x2="414" y2="254" stroke="#1D1B1A" strokeWidth="1" strokeDasharray="2,2" />
-                <rect x="438" y="212" width="28" height="14" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <text x="421" y="246" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#FFFFFF">
-                  PLAZA DEL CHORRO
+                {/* Manzanas Fila 6: Isaac Garza (y=254) a Santiago Tapia (y=286) */}
+                <rect x="38" y="254" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="94" y="254" width="42" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="146" y="254" width="44" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="200" y="254" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="258" y="254" width="46" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="314" y="254" width="50" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Café Ambr (Isaac Garza #735 Ote, entre Zaragoza/Zuazua y Dr. Coss) */}
+                <rect x="374" y="254" width="58" height="32" fill="#EFECE4" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="374" y="254" width="12" height="10" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
+                <text x="388" y="262" fontFamily="Inter Tight, sans-serif" fontSize="5.8" fontWeight="800" fill="#1D1B1A">
+                  Café Ambr #735
                 </text>
 
-                <rect x="42" y="252" width="84" height="36" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="138" y="252" width="54" height="36" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="204" y="252" width="46" height="36" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="262" y="252" width="62" height="36" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="336" y="252" width="66" height="36" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
-                <rect x="414" y="262" width="76" height="26" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
+                <rect x="442" y="254" width="48" height="32" fill="#FFFFFF" stroke="#1D1B1A" strokeWidth="1" />
 
-                <rect x="6" y="38" width="24" height="250" fill="#2BA676" stroke="#1D1B1A" strokeWidth="1.5" />
-                <g transform="translate(21, 215) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="7" fontWeight="700" fill="#FFFFFF">
-                    ALAMEDA / METRO L2
-                  </text>
-                </g>
-
-                <rect x="251" y="28" width="10" height="268" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
-
-                <text x="44" y="35" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  AV. FRANCISCO I. MADERO → CASA DE LA CULTURA NL
+                {/* Zona Sur-Oeste: Alameda Monterrey & Metro L2 (Pino Suárez · Aramberri–Washington) */}
+                <rect x="6" y="254" width="28" height="58" fill="#2BA676" stroke="#1D1B1A" strokeWidth="1.5" />
+                <text x="8" y="302" fontFamily="Inter Tight, sans-serif" fontSize="5" fontWeight="800" fill="#FFFFFF">
+                  ALAMEDA
                 </text>
-                <text x="275" y="74" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                <text x="8" y="309" fontFamily="Inter Tight, sans-serif" fontSize="4.8" fontWeight="700" fill="#FFF7CC">
+                  METRO L2 ↓
+                </text>
+
+                {/* Eje Principal Highlight: Av. Mariano Escobedo */}
+                <rect x="246" y="22" width="12" height="278" fill="#E89D3C" stroke="#1D1B1A" strokeWidth="1" />
+
+                {/* Etiquetas de Calles Horizontales (Norte → Sur exacto) */}
+                <text x="40" y="29" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="800" fill="#1D1B1A">
+                  AV. CRISTÓBAL COLÓN
+                </text>
+                <text x="40" y="63" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                  AV. FRANCISCO I. MADERO
+                </text>
+                <text x="40" y="101" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
                   JOSÉ MARÍA ARTEAGA
                 </text>
-                <text x="44" y="122" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                <text x="40" y="143" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="800" fill="#1D1B1A">
                   CALLE GRAL. CARLOS SALAZAR OTE.
                 </text>
-                <text x="44" y="184" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  JERÓNIMO TREVIÑO OTE.
+                <text x="40" y="195" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="800" fill="#1D1B1A">
+                  GRAL. JERÓNIMO TREVIÑO OTE.
                 </text>
-                <text x="142" y="250" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  ISAAC GARZA
+                <text x="40" y="251" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="800" fill="#1D1B1A">
+                  ISAAC GARZA OTE.
                 </text>
-                <text x="44" y="295" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
-                  SANTIAGO TAPIA OTE.
+                <text x="40" y="293" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                  SANTIAGO TAPIA OTE. → ALAMEDA (ARAMBERRI–WASHINGTON)
                 </text>
 
-                <g transform="translate(38, 175) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                {/* Etiquetas de Calles Verticales (Oeste → Este exacto) */}
+                <g transform="translate(35, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                    AV. PINO SUÁREZ
+                  </text>
+                </g>
+                <g transform="translate(91, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
                     AV. BENITO JUÁREZ
                   </text>
                 </g>
-                <g transform="translate(135, 175) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                <g transform="translate(143, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
                     H. GALEANA
                   </text>
                 </g>
-                <g transform="translate(201, 175) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                <g transform="translate(197, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
                     EMILIO CARRANZA
                   </text>
                 </g>
-                <g transform="translate(259, 112) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="7" fontWeight="700" fill="#1D1B1A">
+                <g transform="translate(254, 118) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="800" fill="#1D1B1A">
                     M. ESCOBEDO
                   </text>
                 </g>
-                <g transform="translate(333, 175) rotate(-90)">
-                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6.5" fontWeight="700" fill="#1D1B1A">
+                <g transform="translate(311, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
                     IGNACIO ZARAGOZA
                   </text>
                 </g>
+                <g transform="translate(371, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                    JUAN ZUAZUA
+                  </text>
+                </g>
+                <g transform="translate(439, 184) rotate(-90)">
+                  <text x="0" y="0" fontFamily="Inter Tight, sans-serif" fontSize="6" fontWeight="700" fill="#1D1B1A">
+                    DR. JOSÉ MA. COSS
+                  </text>
+                </g>
 
-                <rect x="264" y="146" width="66" height="14" fill="#D4322B" stroke="#1D1B1A" strokeWidth="1.5" />
-                <text x="268" y="156" fontFamily="Inter Tight, sans-serif" fontSize="7.5" fontWeight="700" fill="#FFFFFF">
+                {/* Etiqueta fija Dos Rodríguez sobre Escobedo #728 */}
+                <rect x="174" y="159" width="60" height="13" fill="#D4322B" stroke="#1D1B1A" strokeWidth="1.5" />
+                <text x="177" y="168" fontFamily="Inter Tight, sans-serif" fontSize="6.2" fontWeight="800" fill="#FFFFFF">
                   DOS RODRÍGUEZ
                 </text>
 
-                {pois.filter((p) => p.key !== 'vecinos').map((p) => (
-                  <circle
-                    key={p.key}
-                    cx={p.x}
-                    cy={p.y}
-                    r={p.key === 'dosrdz' ? 6 : 5}
-                    fill={p.color}
-                    stroke="#1D1B1A"
-                    strokeWidth={p.key === 'dosrdz' ? 2 : 1.5}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setActiveKey(p.key)}
-                  />
-                ))}
+                {/* Todos los puntos clicables en su ubicación real */}
+                {pois.map((p) => {
+                  const isActive = p.key === poi.key;
+                  return (
+                    <g
+                      key={p.key}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => setActiveKey(p.key)}
+                    >
+                      <circle cx={p.x} cy={p.y} r={11} fill="transparent" />
+                      {isActive && (
+                        <rect
+                          x={p.x - 9}
+                          y={p.y - 9}
+                          width={18}
+                          height={18}
+                          fill="none"
+                          stroke={p.color}
+                          strokeWidth="2"
+                        />
+                      )}
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={p.key === 'dosrdz' ? 6 : 5}
+                        fill={p.color}
+                        stroke="#FFFFFF"
+                        strokeWidth="1.5"
+                      />
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={p.key === 'dosrdz' ? 6 : 5}
+                        fill="none"
+                        stroke="#1D1B1A"
+                        strokeWidth="1.5"
+                      />
+                    </g>
+                  );
+                })}
 
-                <g className="map-pin-anim" transform={`translate(${poi.x - 10}, ${poi.y - 24})`}>
-                  <rect x="4" y="0" width="12" height="4" fill="#1D1B1A" />
-                  <rect x="0" y="4" width="20" height="10" fill={poi.color} stroke="#1D1B1A" strokeWidth="2" />
-                  <rect x="8" y="7" width="4" height="4" fill="#FFFFFF" />
-                  <rect x="4" y="14" width="12" height="4" fill="#1D1B1A" />
-                  <rect x="8" y="18" width="4" height="4" fill="#1D1B1A" />
+                {/* Pin pixel art posicionado en <g> externo y animado en <g> interno para no sobreescribir translate() */}
+                <g transform={`translate(${poi.x - 10}, ${poi.y - 25})`}>
+                  <g className="map-pin-anim">
+                    <rect x="4" y="0" width="12" height="4" fill="#1D1B1A" />
+                    <rect x="0" y="4" width="20" height="10" fill={poi.color} stroke="#1D1B1A" strokeWidth="2" />
+                    <rect x="8" y="7" width="4" height="4" fill="#FFFFFF" />
+                    <rect x="4" y="14" width="12" height="4" fill="#1D1B1A" />
+                    <rect x="8" y="18" width="4" height="5" fill="#1D1B1A" />
+                  </g>
                 </g>
               </svg>
             </div>

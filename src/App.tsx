@@ -176,6 +176,7 @@ export default function App() {
       activePageSlug={route.view === 'page' ? route.slug : null}
       onNavigateHome={() => navigate('/', { view: 'home' })}
       onNavigatePage={(slug) => navigate(`/p/${encodeURIComponent(slug)}`, { view: 'page', slug })}
+      onNavigateAdmin={() => navigate('/admin-drz', { view: 'admin' })}
     />
   );
 }

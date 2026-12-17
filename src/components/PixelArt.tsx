@@ -772,3 +772,120 @@ export const CapacityGridSvg: React.FC<{
     </svg>
   );
 });
+
+export const MarqueeBulbStrip: React.FC<{
+  count?: number;
+  orientation?: 'horizontal' | 'vertical';
+  phaseOffset?: number;
+}> = React.memo(({ count = 14, orientation = 'horizontal', phaseOffset = 0 }) => {
+  return (
+    <div
+      className={`marquee-bulb-strip ${orientation === 'vertical' ? 'vertical' : 'horizontal'}`}
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }).map((_, idx) => {
+        const phase = (idx + phaseOffset) % 3;
+        return (
+          <span key={idx} className={`marquee-bulb phase-${phase}`}>
+            <span className="marquee-bulb-glass" />
+          </span>
+        );
+      })}
+    </div>
+  );
+});
+
+export const TheaterNeonCrownSvg: React.FC = React.memo(() => (
+  <svg
+    className="theater-neon-crown-svg"
+    viewBox="0 0 640 120"
+    width="100%"
+    height="120"
+    preserveAspectRatio="xMidYMax meet"
+    aria-hidden="true"
+  >
+    {/* Lattice marquee crown grill */}
+    <rect x="64" y="54" width="512" height="66" fill="#1C1412" stroke="#1D1B1A" strokeWidth="2" />
+    <path
+      d="M74 64h492M74 78h492M74 92h492M74 106h492M110 54v66M150 54v66M190 54v66M230 54v66M270 54v66M370 54v66M410 54v66M450 54v66M490 54v66M530 54v66"
+      stroke="#382824"
+      strokeWidth="1.5"
+    />
+
+    {/* Left & Right Art-Deco stepped neon wings */}
+    <path
+      d="M44 114H158C164 84 205 64 258 64"
+      fill="none"
+      stroke="#D4322B"
+      strokeWidth="6"
+    />
+    <path
+      d="M58 102H150C160 76 196 58 248 54"
+      fill="none"
+      stroke="#FF8552"
+      strokeWidth="3"
+    />
+    <path
+      d="M78 88H146C162 66 198 48 244 44"
+      fill="none"
+      stroke="#FFD452"
+      strokeWidth="3"
+    />
+
+    <path
+      d="M596 114H482C476 84 435 64 382 64"
+      fill="none"
+      stroke="#D4322B"
+      strokeWidth="6"
+    />
+    <path
+      d="M582 102H490C480 76 444 58 392 54"
+      fill="none"
+      stroke="#FF8552"
+      strokeWidth="3"
+    />
+    <path
+      d="M562 88H494C478 66 442 48 396 44"
+      fill="none"
+      stroke="#FFD452"
+      strokeWidth="3"
+    />
+
+    {/* Center glowing Art-Deco sunburst arch */}
+    <path
+      d="M214 114A106 72 0 0 1 426 114"
+      fill="#261916"
+      stroke="#36E2C0"
+      strokeWidth="4"
+    />
+    <path
+      d="M234 114A86 58 0 0 1 406 114"
+      fill="none"
+      stroke="#FFF3B0"
+      strokeWidth="3"
+    />
+    <path
+      d="M254 114A66 44 0 0 1 386 114"
+      fill="none"
+      stroke="#D4322B"
+      strokeWidth="4"
+    />
+
+    {/* Central marquee tower fin */}
+    <rect x="296" y="10" width="48" height="108" fill="#1F1513" stroke="#1D1B1A" strokeWidth="2" />
+    <rect x="304" y="16" width="8" height="96" fill="#D4322B" />
+    <rect x="316" y="8" width="8" height="104" fill="#FFF7CC" />
+    <rect x="328" y="16" width="8" height="96" fill="#E89D3C" />
+
+    {/* Side vertical Art-Deco neon fins */}
+    <rect x="44" y="54" width="22" height="66" fill="#1F1513" stroke="#1D1B1A" strokeWidth="2" />
+    <rect x="50" y="60" width="4" height="54" fill="#FFF7CC" />
+    <rect x="57" y="60" width="4" height="54" fill="#36E2C0" />
+
+    <rect x="574" y="54" width="22" height="66" fill="#1F1513" stroke="#1D1B1A" strokeWidth="2" />
+    <rect x="580" y="60" width="4" height="54" fill="#36E2C0" />
+    <rect x="587" y="60" width="4" height="54" fill="#FFF7CC" />
+  </svg>
+));
+
+

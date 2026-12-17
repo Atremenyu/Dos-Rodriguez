@@ -15,12 +15,15 @@ import {
   CheckerboardBandSvg,
   FoamHandSvg,
   FoodSpriteSvg,
+  MarqueeBulbStrip,
   OfficialEmblemSvg,
   PixelHamburgerIcon,
   PixelIconSvg,
   PixelStarSvg,
   PixelWeaveSvg,
+  TheaterNeonCrownSvg,
 } from './PixelArt';
+import { getMenuCardAppearance } from '../shared/menuCardTheme';
 import { PixelMapSection } from './PixelMapSection';
 
 const DynamicPageView = React.lazy(() =>
@@ -44,6 +47,7 @@ export const PublicSite: React.FC<{
   activePageSlug: string | null;
   onNavigateHome: () => void;
   onNavigatePage: (slug: string) => void;
+  onNavigateAdmin: () => void;
 }> = ({
   siteContent,
   menuItems,
@@ -52,6 +56,7 @@ export const PublicSite: React.FC<{
   activePageSlug,
   onNavigateHome,
   onNavigatePage,
+  onNavigateAdmin,
 }) => {
   const [motionOff, setMotionOff] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -990,11 +995,13 @@ export const PublicSite: React.FC<{
                     : item.name;
                   const cartKey = `${item.id}__${variant}`;
                   const qty = cart[cartKey]?.qty ?? 0;
+                  const appearance = getMenuCardAppearance(item);
 
                   return (
                     <article
                       key={item.id}
-                      className={`menu-card ${item.featuredRed ? 'featured-red' : ''}`}
+                      className={appearance.className}
+                      style={appearance.inlineStyle}
                     >
                       <div className="menu-card-top">
                         <div className="sprite-box">
@@ -1010,16 +1017,16 @@ export const PublicSite: React.FC<{
                             }}
                           >
                             <span className="t-micro">{item.subtitle}</span>
-                            {item.featuredRed && (
+                            {appearance.showBadge && (
                               <span
                                 className="t-micro"
                                 style={{
-                                  background: 'var(--ink)',
-                                  color: 'var(--mustard)',
+                                  background: appearance.badgeBg,
+                                  color: appearance.badgeColor,
                                   padding: '2px 6px',
                                 }}
                               >
-                                {item.featuredBadge || 'DESTACADA'}
+                                {appearance.badgeText}
                               </span>
                             )}
                           </div>
@@ -1276,222 +1283,324 @@ export const PublicSite: React.FC<{
                 return (
                   <section key="patio" id="patio" className="section-block" data-surface="cream">
                     <div className="swiss-container">
-                      <div className="swiss-grid" style={{ marginBottom: '28px' }}>
-                        <div className="col-aside">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <PixelStarSvg color="#D4322B" size={14} />
-                            <p className="t-micro">{sectionMap.patio?.label || '(02 / Patio Escobedo)'}</p>
+                      <div className="patio-marquee-stage">
+                        {/* Corona Art-Deco Neón (Inspiración Carteleras Clásicas) */}
+                        <div className="patio-theater-crown">
+                          <TheaterNeonCrownSvg />
+                        </div>
+
+                        {/* Riel Superior de Focos Chasing */}
+                        <div className="patio-marquee-rail top" aria-hidden="true">
+                          <MarqueeBulbStrip count={14} orientation="horizontal" phaseOffset={0} />
+                        </div>
+
+                        {/* Tablero Principal Milk-Glass estilo Stanford + Aspas Chevron Laterales */}
+                        <div className="patio-marquee-header-deck">
+                          <div className="marquee-chevron-blade left" aria-hidden="true">
+                            {[0, 1, 2, 0, 1, 2].map((step, i) => (
+                              <span key={i} className={`marquee-chevron-arrow step-${step}`}>
+                                &gt;
+                              </span>
+                            ))}
                           </div>
-                          <p className="t-small" style={{ marginTop: '10px', fontWeight: 700 }}>
-                            {siteContent.patioSidebarSubtitle}
-                          </p>
-                          <p className="t-small" style={{ marginTop: '8px' }}>
-                            {siteContent.patioSidebarDesc}
-                          </p>
-                          <div style={{ marginTop: '16px' }}>
-                            <PixelWeaveSvg type="cross" colors={['#1D1B1A', '#E89D3C', '#D4322B', '#FFFFFF']} />
+
+                          <div className="marquee-milkglass-board">
+                            <div className="marquee-milkglass-tracks" style={{ textAlign: 'center' }}>
+                              <div className="marquee-cinema-subtitle">
+                                ★ {sectionMap.patio?.label || '02 / PATIO ESCOBEDO'} · {siteContent.patioSidebarSubtitle || 'CARTELERA EN VIVO'} ★
+                              </div>
+                              <h2 className="marquee-cinema-title" style={{ marginTop: '4px' }}>
+                                {siteContent.patioSectionTitle}
+                              </h2>
+                            </div>
                           </div>
-                        </div>
 
-                <div className="col-main">
-                  <h2 className="t-h2">{siteContent.patioSectionTitle}</h2>
-                  <p className="t-body" style={{ marginTop: '8px', maxWidth: '64ch' }}>
-                    {siteContent.patioSectionLead}
-                  </p>
-
-                  <div className="seg-group" role="group" aria-label="Filtrar eventos por disciplina" style={{ marginTop: '20px' }}>
-                    <button
-                      type="button"
-                      className="chip-toggle"
-                      aria-pressed={activeDiscipline === 'all'}
-                      onClick={() => setActiveDiscipline('all')}
-                    >
-                      <span>(Todos)</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-toggle"
-                      aria-pressed={activeDiscipline === 'tocadas'}
-                      onClick={() => setActiveDiscipline('tocadas')}
-                    >
-                      <span className="cat-swatch" style={{ backgroundColor: 'var(--red)' }} />
-                      <span>(Tocadas &amp; Conciertos)</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-toggle"
-                      aria-pressed={activeDiscipline === 'lecturas'}
-                      onClick={() => setActiveDiscipline('lecturas')}
-                    >
-                      <span className="cat-swatch" style={{ backgroundColor: 'var(--green)' }} />
-                      <span>(Lecturas &amp; Poesía)</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-toggle"
-                      aria-pressed={activeDiscipline === 'arte'}
-                      onClick={() => setActiveDiscipline('arte')}
-                    >
-                      <span className="cat-swatch" style={{ backgroundColor: 'var(--mustard)' }} />
-                      <span>(Presentaciones &amp; Arte)</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-toggle"
-                      aria-pressed={activeDiscipline === 'mercaditos'}
-                      onClick={() => setActiveDiscipline('mercaditos')}
-                    >
-                      <span className="cat-swatch" style={{ backgroundColor: 'var(--blue)' }} />
-                      <span>(Mercaditos)</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="chip-toggle tnum"
-                      aria-pressed={activeDiscipline === 'agenda'}
-                      onClick={() => setActiveDiscipline('agenda')}
-                    >
-                      <span>(Mi agenda: {savedAgenda.length})</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {agendaConflict && !dismissedConflict && (
-                <div className="conflict-banner" role="alert">
-                  <span>
-                    Empalme detectado el {agendaConflict[0].dateCode}: &ldquo;{agendaConflict[0].title}&rdquo; (
-                    {agendaConflict[0].timeLabel}) coincide con &ldquo;{agendaConflict[1].title}&rdquo; (
-                    {agendaConflict[1].timeLabel}).
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    onClick={() => setDismissedConflict(true)}
-                    style={{ padding: '4px 10px', background: 'var(--paper)' }}
-                  >
-                    (Entendido)
-                  </button>
-                </div>
-              )}
-
-              <div className="events-table-wrap">
-                {filteredEvents.length === 0 ? (
-                  <div style={{ padding: '28px', textAlign: 'center' }}>
-                    <p className="t-lead">No hay eventos en esta vista todavía.</p>
-                    <p className="t-small" style={{ marginTop: '6px' }}>
-                      Selecciona &ldquo;(Todos)&rdquo; o guarda actividades de Patio Escobedo en tu agenda.
-                    </p>
-                  </div>
-                ) : (
-                  filteredEvents.map((ev) => {
-                    const inAgenda = savedAgenda.includes(ev.id);
-                    return (
-                      <div key={ev.id} className="event-row">
-                        <div className="tnum">
-                          <span className="t-micro" style={{ color: 'var(--red)' }}>
-                            {ev.dateCode}
-                          </span>
-                          <p className="t-small" style={{ fontWeight: 700 }}>
-                            {ev.timeLabel}
-                          </p>
-                        </div>
-
-                        <div>
-                          <span className="event-cat-badge">
-                            <span className="cat-swatch" style={{ backgroundColor: ev.catColor }} />
-                            <span>{ev.catLabel}</span>
-                          </span>
-                        </div>
-
-                        <div>
-                          <button
-                            type="button"
-                            className="t-lead"
-                            onClick={() => setModalEvent(ev)}
-                            style={{
-                              textAlign: 'left',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              textDecoration: 'underline',
-                              background: 'transparent',
-                              border: 'none',
-                              padding: 0,
-                            }}
-                          >
-                            {ev.title}
-                          </button>
-                          <p className="t-small tnum" style={{ marginTop: '4px' }}>
-                            {ev.isFree
-                              ? 'Entrada Libre'
-                              : ev.presalePrice !== null || ev.doorPrice !== null
-                                ? [
-                                    ev.presalePrice !== null ? `Preventa: $${ev.presalePrice} MXN` : null,
-                                    ev.doorPrice !== null ? `Día del evento: $${ev.doorPrice} MXN` : null,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')
-                                : ev.cover}
-                            {ev.stage ? ` · ${ev.stage}` : ' · Patio Central'}
-                          </p>
-                          {ev.organizer && (
-                            <p className="t-micro" style={{ marginTop: '4px' }}>
-                              Organiza: {ev.organizer}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="tnum">
-                          <span className="t-micro">
-                            AFORO ({ev.booked}/{ev.capacity})
-                          </span>
-                          <div style={{ marginTop: '4px' }}>
-                            <CapacityGridSvg booked={ev.booked} capacity={ev.capacity} fillColor={ev.catColor} />
+                          <div className="marquee-chevron-blade right" aria-hidden="true">
+                            {[0, 1, 2, 0, 1, 2].map((step, i) => (
+                              <span key={i} className={`marquee-chevron-arrow step-${step}`}>
+                                &lt;
+                              </span>
+                            ))}
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end' }}>
-                          {inAgenda ? (
-                            <>
-                              <button
-                                type="button"
-                                className="chip-toggle"
-                                aria-pressed="true"
-                                onClick={() => toggleAgendaEvent(ev.id)}
-                                title="Quitar de Mi agenda"
-                              >
-                                <span>(Asistiendo ✓)</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-outline"
-                                style={{ padding: '6px 10px', fontSize: 'var(--t-micro)' }}
-                                onClick={() => setCalendarModalEvent(ev)}
-                                title="Agregar evento a Apple Calendar, Google Calendar u Outlook"
-                              >
-                                <PixelIconSvg name="calendar" size={12} />
-                                <span>Calendario</span>
-                              </button>
-                            </>
-                          ) : (
+                        {/* Barra Taquilla de Filtros por Disciplina */}
+                        <div className="patio-taquilla-bar">
+                          <div className="seg-group" role="group" aria-label="Filtrar eventos por disciplina">
                             <button
                               type="button"
                               className="chip-toggle"
-                              aria-pressed="false"
-                              onClick={() => handleAttendAndExport(ev)}
-                              title="Confirmar asistencia y agregar a tu calendario"
+                              aria-pressed={activeDiscipline === 'all'}
+                              onClick={() => setActiveDiscipline('all')}
                             >
-                              <PixelIconSvg name="calendar" size={12} />
-                              <span>(Asistir +)</span>
+                              <span>(Todos)</span>
                             </button>
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              aria-pressed={activeDiscipline === 'tocadas'}
+                              onClick={() => setActiveDiscipline('tocadas')}
+                            >
+                              <span className="cat-swatch" style={{ backgroundColor: 'var(--red)' }} />
+                              <span>(Tocadas)</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              aria-pressed={activeDiscipline === 'lecturas'}
+                              onClick={() => setActiveDiscipline('lecturas')}
+                            >
+                              <span className="cat-swatch" style={{ backgroundColor: 'var(--green)' }} />
+                              <span>(Lecturas)</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              aria-pressed={activeDiscipline === 'arte'}
+                              onClick={() => setActiveDiscipline('arte')}
+                            >
+                              <span className="cat-swatch" style={{ backgroundColor: 'var(--mustard)' }} />
+                              <span>(Arte)</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="chip-toggle"
+                              aria-pressed={activeDiscipline === 'mercaditos'}
+                              onClick={() => setActiveDiscipline('mercaditos')}
+                            >
+                              <span className="cat-swatch" style={{ backgroundColor: 'var(--blue)' }} />
+                              <span>(Mercaditos)</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="chip-toggle tnum"
+                              aria-pressed={activeDiscipline === 'agenda'}
+                              onClick={() => setActiveDiscipline('agenda')}
+                            >
+                              <span>(Mi agenda: {savedAgenda.length})</span>
+                            </button>
+                          </div>
+
+                          <span className="t-micro tnum" style={{ color: '#FFE48A' }}>
+                            {filteredEvents.length} {filteredEvents.length === 1 ? 'EVENTO' : 'EVENTOS'}
+                          </span>
+                        </div>
+
+                        {/* Vitrinas Iluminadas de Carteles 9:16 (Única vista sin duplicados) */}
+                        <div className="patio-vitrinas-section">
+                          {agendaConflict && !dismissedConflict && (
+                            <div className="conflict-banner" role="alert">
+                              <span>
+                                Empalme detectado el {agendaConflict[0].dateCode}: &ldquo;{agendaConflict[0].title}&rdquo; (
+                                {agendaConflict[0].timeLabel}) coincide con &ldquo;{agendaConflict[1].title}&rdquo; (
+                                {agendaConflict[1].timeLabel}).
+                              </span>
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                onClick={() => setDismissedConflict(true)}
+                                style={{ padding: '4px 10px', background: 'var(--paper)' }}
+                              >
+                                (Entendido)
+                              </button>
+                            </div>
+                          )}
+
+                          {filteredEvents.length === 0 ? (
+                            <div
+                              style={{
+                                padding: '32px 20px',
+                                textAlign: 'center',
+                                backgroundColor: '#FAF7EC',
+                                border: '2px solid var(--ink)',
+                              }}
+                            >
+                              <p className="t-lead">No hay eventos en esta categoría todavía.</p>
+                              <p className="t-small" style={{ marginTop: '6px' }}>
+                                Selecciona &ldquo;(Todos)&rdquo; para ver toda la cartelera de Patio Escobedo.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="poster-vitrinas-grid">
+                              {filteredEvents.map((ev, evIdx) => {
+                                const inAgenda = savedAgenda.includes(ev.id);
+                                const priceLine = ev.isFree
+                                  ? 'Entrada Libre'
+                                  : ev.presalePrice !== null || ev.doorPrice !== null
+                                    ? [
+                                        ev.presalePrice !== null ? `Preventa $${ev.presalePrice}` : null,
+                                        ev.doorPrice !== null ? `Día $${ev.doorPrice}` : null,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                    : ev.cover;
+                                return (
+                                  <article key={ev.id} className="poster-vitrina-card">
+                                    {/* Moldura Rayada Roja/Crema superior */}
+                                    <div className="poster-striped-topper" aria-hidden="true" />
+
+                                    {/* Gabinete de Focos Perimetrales + Banner 1080x1920 (9:16) */}
+                                    <div className="poster-bulb-cabinet">
+                                      <MarqueeBulbStrip count={5} orientation="horizontal" phaseOffset={evIdx % 3} />
+
+                                      <div className="poster-cabinet-middle">
+                                        <div className="poster-cabinet-side" aria-hidden="true">
+                                          <MarqueeBulbStrip count={7} orientation="vertical" phaseOffset={(evIdx + 1) % 3} />
+                                        </div>
+
+                                        <div
+                                          className="poster-cabinet-viewport"
+                                          role="button"
+                                          tabIndex={0}
+                                          onClick={() => setModalEvent(ev)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              setModalEvent(ev);
+                                            }
+                                          }}
+                                          aria-label={`Ver detalles de ${ev.title}`}
+                                        >
+                                          {ev.bannerUrl ? (
+                                            <img
+                                              src={ev.bannerUrl}
+                                              alt={`Banner oficial de ${ev.title}`}
+                                              className="poster-cabinet-img"
+                                              loading="lazy"
+                                            />
+                                          ) : (
+                                            <div className="poster-retro-fallback">
+                                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                                                <span
+                                                  className="t-micro"
+                                                  style={{
+                                                    backgroundColor: ev.catColor,
+                                                    color: '#FFFFFF',
+                                                    padding: '2px 6px',
+                                                    border: '1px solid #1D1B1A',
+                                                  }}
+                                                >
+                                                  {ev.catLabel}
+                                                </span>
+                                                <span className="t-micro tnum" style={{ color: '#166534' }}>
+                                                  {ev.stage || 'PATIO'}
+                                                </span>
+                                              </div>
+
+                                              <div style={{ margin: 'auto 0', padding: '14px 4px' }}>
+                                                <div className="t-micro" style={{ color: '#B91C1C', marginBottom: '8px' }}>
+                                                  ★ PATIO ESCOBEDO ★
+                                                </div>
+                                                <div
+                                                  style={{
+                                                    fontSize: 'clamp(1.15rem, 1rem + 0.6vw, 1.45rem)',
+                                                    fontWeight: 800,
+                                                    lineHeight: 1.12,
+                                                    textTransform: 'uppercase',
+                                                    color: '#B91C1C',
+                                                  }}
+                                                >
+                                                  {ev.title}
+                                                </div>
+                                                {ev.organizer && (
+                                                  <div className="t-micro" style={{ marginTop: '10px', color: '#1D1B1A' }}>
+                                                    {ev.organizer}
+                                                  </div>
+                                                )}
+                                              </div>
+
+                                              <div
+                                                className="t-micro tnum"
+                                                style={{
+                                                  borderTop: '2px solid #1D1B1A',
+                                                  paddingTop: '8px',
+                                                  color: '#166534',
+                                                }}
+                                              >
+                                                TOCA PARA VER DETALLES
+                                              </div>
+                                            </div>
+                                          )}
+
+                                          {/* Pie limpio debajo del banner: Fecha, Costo y Botones */}
+                                          <div className="poster-cabinet-caption">
+                                            <div className="poster-meta-top tnum">
+                                              <span className="poster-meta-date">
+                                                {ev.dateCode} · {ev.timeLabel} HRS
+                                              </span>
+                                              <span className="poster-meta-price">{priceLine}</span>
+                                            </div>
+
+                                            <div className="poster-meta-title">{ev.title}</div>
+
+                                            <div
+                                              className="poster-meta-actions"
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              <button
+                                                type="button"
+                                                className="btn-outline poster-action-btn"
+                                                onClick={() => setModalEvent(ev)}
+                                              >
+                                                Detalles
+                                              </button>
+
+                                              {inAgenda ? (
+                                                <>
+                                                  <button
+                                                    type="button"
+                                                    className="chip-toggle poster-action-btn"
+                                                    aria-pressed="true"
+                                                    onClick={() => toggleAgendaEvent(ev.id)}
+                                                    title="Quitar de Mi agenda"
+                                                  >
+                                                    <span>Asistiendo ✓</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className="btn-outline poster-action-btn"
+                                                    onClick={() => setCalendarModalEvent(ev)}
+                                                    aria-label="Exportar a calendario"
+                                                    title="Agregar a Apple Calendar, Google Calendar u Outlook"
+                                                  >
+                                                    <PixelIconSvg name="calendar" size={12} />
+                                                  </button>
+                                                </>
+                                              ) : (
+                                                <button
+                                                  type="button"
+                                                  className="btn-primary poster-action-btn"
+                                                  onClick={() => handleAttendAndExport(ev)}
+                                                >
+                                                  <PixelIconSvg name="calendar" size={12} />
+                                                  <span>Asistir +</span>
+                                                </button>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        <div className="poster-cabinet-side" aria-hidden="true">
+                                          <MarqueeBulbStrip count={7} orientation="vertical" phaseOffset={(evIdx + 2) % 3} />
+                                        </div>
+                                      </div>
+
+                                      <MarqueeBulbStrip count={5} orientation="horizontal" phaseOffset={(evIdx + 1) % 3} />
+                                    </div>
+                                  </article>
+                                );
+                              })}
+                            </div>
                           )}
                         </div>
+
+                        {/* Candilejas Inferiores de Focos */}
+                        <div className="patio-marquee-rail bottom" aria-hidden="true">
+                          <MarqueeBulbStrip count={14} orientation="horizontal" phaseOffset={1} />
+                        </div>
                       </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </section>
+                    </div>
+                  </section>
                 );
               }
 
@@ -1744,6 +1853,16 @@ export const PublicSite: React.FC<{
               <p className="t-small tnum" style={{ marginTop: '12px' }}>
                 {siteContent.footerCopyright}
               </p>
+              <a
+                href="/admin-drz"
+                className="footer-cms-stealth"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateAdmin();
+                }}
+              >
+                CMS Admin
+              </a>
             </div>
 
             <div className="col-main">
@@ -1888,6 +2007,27 @@ export const PublicSite: React.FC<{
               </button>
             </div>
             <div className="modal-body">
+              {modalEvent.bannerUrl && (
+                <div
+                  style={{
+                    border: '3px solid var(--ink)',
+                    backgroundColor: '#1D1513',
+                    padding: '6px',
+                  }}
+                >
+                  <img
+                    src={modalEvent.bannerUrl}
+                    alt={`Banner oficial de ${modalEvent.title}`}
+                    style={{
+                      width: '100%',
+                      maxHeight: '480px',
+                      objectFit: 'contain',
+                      display: 'block',
+                      margin: '0 auto',
+                    }}
+                  />
+                </div>
+              )}
               <div>
                 <span className="event-cat-badge">
                   <span className="cat-swatch" style={{ backgroundColor: modalEvent.catColor }} />

@@ -795,13 +795,46 @@ body.motion-off .mobile-menu-btn {
   background-color: var(--paper);
 }
 
-.menu-card.featured-red {
+.menu-card.style-paper {
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.menu-card.style-paper:hover {
+  background-color: var(--cream);
+}
+
+.menu-card.featured-red,
+.menu-card.style-red {
   background-color: var(--red);
   color: var(--paper);
 }
 
-.menu-card.featured-red:hover {
+.menu-card.featured-red:hover,
+.menu-card.style-red:hover {
   background-color: #C42B25;
+}
+
+.menu-card.style-mustard {
+  background-color: var(--mustard);
+  color: var(--ink);
+}
+
+.menu-card.style-mustard:hover {
+  background-color: #DE912F;
+}
+
+.menu-card.style-mint {
+  background-color: var(--mint);
+  color: var(--ink);
+}
+
+.menu-card.style-mint:hover {
+  background-color: #1DB97F;
+}
+
+.menu-card.style-custom:hover {
+  filter: brightness(0.96);
 }
 
 .menu-card-top {
@@ -852,9 +885,22 @@ body:not(.motion-off) .menu-card:hover .burger-sprite {
   color: var(--paper);
 }
 
-.menu-card.featured-red .variant-btn.active {
+.menu-card.featured-red .variant-btn.active,
+.menu-card.style-red .variant-btn.active,
+.menu-card.style-custom.contrast-light .variant-btn.active {
   background-color: var(--mustard);
   color: var(--ink);
+}
+
+.menu-card.style-mustard .variant-btn.active {
+  background-color: var(--red);
+  color: var(--paper);
+}
+
+.menu-card.style-mint .variant-btn.active,
+.menu-card.style-custom.contrast-dark .variant-btn.active {
+  background-color: var(--ink);
+  color: var(--paper);
 }
 
 .menu-card-footer {
@@ -976,7 +1022,411 @@ body:not(.motion-off) .menu-card:hover .burger-sprite {
   color: var(--cream);
 }
 
-/* Events */
+/* Events & 1970s Vintage Theater Marquee + Poster Vitrinas */
+.patio-marquee-stage {
+  border: 3px solid var(--ink);
+  background-color: #1D1513;
+  color: var(--ink);
+  position: relative;
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.patio-theater-crown {
+  background: radial-gradient(circle at 50% 90%, rgba(232, 157, 60, 0.32), transparent 65%),
+    linear-gradient(180deg, #15100F 0%, #241816 100%);
+  padding: 10px 16px 0;
+  border-bottom: 3px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.theater-neon-crown-svg {
+  max-width: 680px;
+  height: auto;
+  display: block;
+}
+
+.patio-marquee-header-deck {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  background-color: #2B1917;
+  border-bottom: 3px solid var(--ink);
+}
+
+.marquee-chevron-blade {
+  background-color: #8D1E19;
+  border-right: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 8px 4px;
+  gap: 6px;
+}
+
+.marquee-chevron-blade.right {
+  border-right: none;
+  border-left: 2px solid var(--ink);
+}
+
+.marquee-chevron-arrow {
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1;
+  color: #FFE48A;
+  letter-spacing: -2px;
+  will-change: opacity;
+}
+
+@keyframes chevronChase70s {
+  0%, 33%   { opacity: 1; }
+  34%, 67%  { opacity: 0.56; }
+  68%, 100% { opacity: 0.16; }
+}
+
+body:not(.motion-off) .marquee-chevron-arrow.step-0 { animation: chevronChase70s 0.78s steps(3, end) 0s infinite; }
+body:not(.motion-off) .marquee-chevron-arrow.step-1 { animation: chevronChase70s 0.78s steps(3, end) 0.26s infinite; }
+body:not(.motion-off) .marquee-chevron-arrow.step-2 { animation: chevronChase70s 0.78s steps(3, end) 0.52s infinite; }
+
+.patio-marquee-rail {
+  background-color: #8D1E19;
+  padding: 8px 14px;
+  border-bottom: 2px solid var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+
+.patio-marquee-rail.bottom {
+  border-bottom: none;
+  border-top: 2px solid var(--ink);
+}
+
+.marquee-bulb-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.marquee-bulb-strip.vertical {
+  flex-direction: column;
+  height: 100%;
+  padding: 10px 4px;
+}
+
+.marquee-bulb,
+.marquee-bulb-glass {
+  border-radius: 999px !important;
+}
+
+.marquee-bulb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #1D1B1A;
+  background-color: #4D2812;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.marquee-bulb-glass {
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle at 38% 35%, #FFFFFF 0%, #FFF4B8 42%, #E89D3C 100%);
+  will-change: opacity;
+}
+
+@keyframes marqueeBulbChase70s {
+  0%, 33%   { opacity: 1; }
+  34%, 67%  { opacity: 0.62; }
+  68%, 100% { opacity: 0.22; }
+}
+
+body:not(.motion-off) .marquee-bulb.phase-0 .marquee-bulb-glass {
+  animation: marqueeBulbChase70s 0.9s steps(3, end) 0s infinite;
+}
+body:not(.motion-off) .marquee-bulb.phase-1 .marquee-bulb-glass {
+  animation: marqueeBulbChase70s 0.9s steps(3, end) 0.3s infinite;
+}
+body:not(.motion-off) .marquee-bulb.phase-2 .marquee-bulb-glass {
+  animation: marqueeBulbChase70s 0.9s steps(3, end) 0.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-bulb-glass,
+  .marquee-chevron-arrow {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .marquee-bulb-strip.horizontal .marquee-bulb:nth-child(n+14) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .patio-marquee-header-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .marquee-chevron-blade {
+    display: none;
+  }
+  .marquee-bulb-strip.horizontal .marquee-bulb:nth-child(n+10) {
+    display: none;
+  }
+  .patio-marquee-rail {
+    padding: 7px 10px;
+  }
+}
+
+/* Backlit Stanford-style Horizontal Metal Rail Milk-Glass Board */
+.marquee-milkglass-board {
+  background-color: #FAF7EC;
+  background-image:
+    linear-gradient(180deg, rgba(255, 252, 232, 0.88) 0%, rgba(244, 238, 218, 0.92) 100%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 28px,
+      #342E2B 28px,
+      #342E2B 30px
+    );
+  padding: 20px 22px;
+  position: relative;
+}
+
+.marquee-milkglass-tracks {
+  background-color: #FAF7EC;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 26px,
+    rgba(35, 30, 28, 0.22) 26px,
+    rgba(35, 30, 28, 0.22) 28px
+  );
+  border: 2px solid var(--ink);
+  padding: 14px 16px;
+}
+
+.marquee-cinema-title {
+  font-size: clamp(1.75rem, 1.35rem + 2.2vw, 3.1rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #B91C1C;
+}
+
+.marquee-cinema-subtitle {
+  font-size: clamp(0.9rem, 0.85rem + 0.35vw, 1.15rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #166534;
+}
+
+.patio-taquilla-bar {
+  background: linear-gradient(180deg, #521A17 0%, #311210 100%);
+  color: #FFF7D6;
+  padding: 14px 18px;
+  border-bottom: 3px solid var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.patio-taquilla-bar .chip-toggle {
+  background-color: #FAF4E2;
+  color: #1D1B1A;
+  border: 2px solid #1D1B1A;
+}
+
+.patio-taquilla-bar .chip-toggle:hover {
+  background-color: #FFD452;
+  color: #1D1B1A;
+}
+
+.patio-taquilla-bar .chip-toggle[aria-pressed="true"] {
+  background-color: var(--red);
+  color: #FFFFFF;
+  border-color: #FFF7D6;
+}
+
+/* Illuminated Poster Lightboxes (Reference 3 style, 9:16 for 1080x1920) */
+.patio-vitrinas-section {
+  background: radial-gradient(circle at 50% 15%, rgba(255, 214, 102, 0.16), transparent 65%),
+    linear-gradient(180deg, #271917 0%, #1C1311 100%);
+  padding: 24px 20px;
+}
+
+.poster-vitrinas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 300px));
+  justify-content: center;
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .poster-vitrinas-grid {
+    grid-template-columns: minmax(220px, 340px);
+  }
+}
+
+.poster-vitrina-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  contain: layout style paint;
+}
+
+.poster-striped-topper {
+  height: 12px;
+  border: 3px solid #110B0A;
+  border-bottom: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #B91C1C 0px,
+    #B91C1C 18px,
+    #FAF3DC 18px,
+    #FAF3DC 36px
+  );
+}
+
+.poster-bulb-cabinet {
+  background-color: #211412;
+  border: 3px solid #110B0A;
+  outline: 2px solid #593524;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poster-cabinet-middle {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.poster-cabinet-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.poster-cabinet-viewport {
+  border: 2px solid #110B0A;
+  background-color: #FAF7EC;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.poster-cabinet-img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  background-color: #1D1513;
+}
+
+.poster-retro-fallback {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  padding: 18px 14px;
+  background-color: #FAF5E4;
+  background-image:
+    radial-gradient(circle at 50% 25%, rgba(232, 157, 60, 0.24), transparent 65%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 22px,
+      rgba(29, 27, 26, 0.08) 22px,
+      rgba(29, 27, 26, 0.08) 23px
+    );
+  color: #1D1B1A;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.poster-cabinet-caption {
+  background-color: #FAF7EC;
+  border-top: 3px solid #1D1B1A;
+  padding: 10px;
+  color: #1D1B1A;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.poster-meta-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1px solid rgba(29, 27, 26, 0.22);
+  padding-bottom: 5px;
+}
+
+.poster-meta-date {
+  font-size: var(--t-micro);
+  font-weight: 800;
+  color: #B91C1C;
+  letter-spacing: 0.04em;
+}
+
+.poster-meta-price {
+  font-size: var(--t-micro);
+  font-weight: 800;
+  color: #166534;
+}
+
+.poster-meta-title {
+  font-size: var(--t-small);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #1D1B1A;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.poster-meta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.poster-action-btn {
+  padding: 5px 9px !important;
+  font-size: var(--t-micro) !important;
+}
+
+@media (max-width: 640px) {
+  .patio-vitrinas-section {
+    padding: 16px 12px;
+  }
+}
+
 .events-table-wrap {
   border-top: 2px solid var(--ink);
   background-color: var(--paper);
@@ -1012,6 +1462,7 @@ body:not(.motion-off) .menu-card:hover .burger-sprite {
   gap: 6px;
   padding: 4px 8px;
   border: 1px solid var(--ink);
+  background-color: var(--paper);
   font-size: var(--t-micro);
   font-weight: 700;
 }
@@ -1371,4 +1822,29 @@ body:not(.motion-off) .map-pin-anim {
 
 .cms-table tr:hover td {
   background-color: var(--cream);
+}
+
+.footer-cms-stealth {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 8px;
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  background-color: var(--ink);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.footer-cms-stealth:hover,
+.footer-cms-stealth:active,
+.footer-cms-stealth:focus {
+  color: var(--ink);
+  background-color: var(--ink);
+  border-color: var(--ink);
+  outline: none;
 }
